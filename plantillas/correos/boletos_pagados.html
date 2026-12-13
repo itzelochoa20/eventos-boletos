@@ -1,0 +1,16 @@
+{% extends "correos/_base.html" %}
+{% block encabezado %}Tus boletos para {{ evento.titulo }}{% endblock encabezado %}
+{% block contenido %}
+  <p>Recibimos tu pago de <strong>${{ compra.total }}</strong>.</p>
+  <p>{{ evento.inicio|date:"l d \d\e F \d\e Y, H:i" }}<br>{{ evento.sede.nombre }}, {{ evento.sede.direccion }}</p>
+  <p>Muestra el código en la entrada; cada uno sirve una sola vez:</p>
+  <table style="border-collapse: collapse;">
+    {% for boleto in boletos %}
+      <tr>
+        <td style="padding: 6px 12px 6px 0;">{{ boleto.tipo.nombre }}</td>
+        <td style="padding: 6px 0; font-family: monospace; font-size: 18px; letter-spacing: 2px;"><strong>{{ boleto.codigo }}</strong></td>
+      </tr>
+    {% endfor %}
+  </table>
+  {% include "correos/_boton.html" with texto="Ver mi compra" %}
+{% endblock contenido %}

@@ -1,0 +1,33 @@
+<ul class="list-group mb-3">
+  {% for tipo in tipos %}
+    <li class="list-group-item">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>
+          <strong>{{ tipo.nombre }}</strong>
+          {% if tipo.requiere_credencial %}<br><small class="text-body-secondary">Requiere credencial de estudiante</small>{% endif %}
+          <br><small class="{% if tipo.disponibles %}text-body-secondary{% else %}text-danger{% endif %}">
+            {% if tipo.disponibles %}Quedan {{ tipo.disponibles }}{% else %}Agotado{% endif %}
+          </small>
+        </span>
+        <span class="d-flex align-items-center gap-3">
+          <span class="text-end">
+            {% if tipo.en_preventa %}
+              <span class="badge text-bg-warning">Preventa</span>
+              <strong>${{ tipo.precio_preventa }}</strong>
+              <br><small class="text-body-secondary"><s>${{ tipo.precio }}</s> desde el {{ tipo.fin_preventa|date:"d/m/Y H:i" }}</small>
+            {% else %}
+              <strong>${{ tipo.precio }}</strong>
+            {% endif %}
+          </span>
+          {% if con_cantidad and tipo.disponibles %}
+            <input type="number" name="{{ tipo.campo.html_name }}" id="{{ tipo.campo.id_for_label }}"
+                   value="{{ tipo.campo.value|default:0 }}" min="0" max="{{ maximo }}"
+                   class="form-control {% if tipo.campo.errors %}is-invalid{% endif %}" style="width: 5rem"
+                   aria-label="Cantidad de boletos {{ tipo.nombre }}">
+          {% endif %}
+        </span>
+      </div>
+      {% for error in tipo.campo.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    </li>
+  {% endfor %}
+</ul>

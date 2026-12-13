@@ -1,0 +1,10 @@
+{% autoescape off %}Hola:
+
+Tu pago de ${{ compra.total }} para {{ evento.titulo }} llegó cuando tu apartado ya había vencido, y esos lugares ya se vendieron.
+Te devolvimos el dinero completo; según tu banco puede tardar unos días en verse.
+
+Tu compra: {{ url }}
+
+Saludos,
+El equipo de Taquilla
+{% endautoescape %}

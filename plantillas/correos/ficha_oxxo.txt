@@ -1,0 +1,12 @@
+{% autoescape off %}Hola:
+
+Generaste una ficha OXXO por ${{ compra.total }} para {{ evento.titulo }}.
+Págala antes del {{ compra.apartado_hasta|date:"d/m/Y H:i" }}; mientras tanto apartamos tus lugares.
+{% if compra.url_ficha %}
+Tu ficha: {{ compra.url_ficha }}
+{% endif %}
+Cuando se acredite el pago te mandamos tus boletos. Tu compra: {{ url }}
+
+Saludos,
+El equipo de Taquilla
+{% endautoescape %}

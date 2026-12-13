@@ -1,4 +1,5 @@
 # eventos/views.py
+from django.conf import settings
 from django.contrib import messages
 from django.db.models import Case, F, Min, When
 from django.shortcuts import get_object_or_404, redirect
@@ -6,6 +7,8 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
+from boletos.forms import FormularioCompra
+from boletos.servicios import boletos_de_la_persona, tipos_con_disponibles
 from organizaciones.mixins import OrganizacionMixin, SoloOrganizadorMixin
 from organizaciones.models import Organizacion
 
@@ -72,7 +75,13 @@ class VistaDetalleEvento(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["tipos"] = self.object.tipos_boleto.all()
+        form = kwargs.get("form") or FormularioCompra(tipos=tipos_con_disponibles(self.object))
+        context["form"] = form
+        context["tipos"] = form.tipos
+        context["pide_credencial"] = any(tipo.requiere_credencial for tipo in form.tipos)
+        context["maximo"] = settings.MAXIMO_BOLETOS_POR_EVENTO
+        if self.request.user.is_authenticated:
+            context["ya_tiene"] = boletos_de_la_persona(self.request.user, self.object)
         return context
 
 

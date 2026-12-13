@@ -27,7 +27,7 @@ SECRET_KEY = env.str("SECRET_KEY")
 
 DEBUG = env.bool("DEBUG", default=False)
 
-ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "web"])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "cuentas",
     "organizaciones",
     "eventos",
+    "boletos",
     "paginas",
 ]
 
@@ -149,6 +150,9 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Archivos privados (credenciales de estudiante): fuera de MEDIA_ROOT, nunca se
+# publican por /media/; solo se descargan desde una vista con permisos.
+ARCHIVOS_PRIVADOS = env.path("ARCHIVOS_PRIVADOS", default=BASE_DIR / "privado")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
@@ -200,8 +204,10 @@ SOCIALACCOUNT_PROVIDERS = {
 }
 
 # Correo
-EMAIL_BACKEND = env.str(
-    "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
+# Si EMAIL_BACKEND viene vacío en .env, los correos se muestran en la consola.
+EMAIL_BACKEND = (
+    env.str("EMAIL_BACKEND", default="")
+    or "django.core.mail.backends.console.EmailBackend"
 )
 EMAIL_HOST = env.str("EMAIL_HOST", default="")
 EMAIL_PORT = env.int("EMAIL_PORT", default=465)
@@ -224,3 +230,16 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 # Mensajes con las clases de alerta de Bootstrap
 MESSAGE_TAGS = {messages.ERROR: "danger"}
+
+# Stripe (modo de prueba)
+STRIPE_SECRET_KEY = env.str("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = env.str("STRIPE_WEBHOOK_SECRET", default="")
+
+# Dirección pública del sitio, para los enlaces de correos que manda el webhook
+# (ahí no hay una petición del navegador de donde sacarla).
+URL_SITIO = env.str("URL_SITIO", default="http://localhost:8001")
+
+# Reglas de la venta de boletos
+MAXIMO_BOLETOS_POR_EVENTO = 6
+MINUTOS_APARTADO_TARJETA = 10
+DIAS_FICHA_OXXO = 2

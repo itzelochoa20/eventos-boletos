@@ -8,6 +8,7 @@ urlpatterns = [
     path("cuentas/", include("allauth.urls")),
     path("", include("organizaciones.urls")),
     path("", include("eventos.urls")),
+    path("", include("boletos.urls")),
     path("", include("paginas.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

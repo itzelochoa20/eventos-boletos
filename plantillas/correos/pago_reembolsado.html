@@ -1,0 +1,8 @@
+{% extends "correos/_base.html" %}
+{% block encabezado %}Te devolvimos tu pago{% endblock encabezado %}
+{% block contenido %}
+  <p>Tu pago de <strong>${{ compra.total }}</strong> para <strong>{{ evento.titulo }}</strong> llegó cuando tu
+     apartado ya había vencido, y esos lugares ya se vendieron.</p>
+  <p>Te devolvimos el dinero completo; según tu banco puede tardar unos días en verse.</p>
+  {% include "correos/_boton.html" with texto="Ver mi compra" %}
+{% endblock contenido %}

@@ -1,0 +1,9 @@
+{% extends "correos/_base.html" %}
+{% block encabezado %}Tu ficha OXXO para {{ evento.titulo }}{% endblock encabezado %}
+{% block contenido %}
+  <p>Generaste una ficha por <strong>${{ compra.total }}</strong>. Págala en cualquier OXXO antes del
+     <strong>{{ compra.apartado_hasta|date:"d/m/Y H:i" }}</strong>; mientras tanto apartamos tus lugares.</p>
+  {% if compra.url_ficha %}<p><a href="{{ compra.url_ficha }}">Ver mi ficha OXXO</a></p>{% endif %}
+  <p>Cuando se acredite el pago te mandamos tus boletos.</p>
+  {% include "correos/_boton.html" with texto="Ver mi compra" %}
+{% endblock contenido %}

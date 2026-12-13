@@ -1,0 +1,13 @@
+{% autoescape off %}Hola:
+
+Recibimos tu pago de ${{ compra.total }} para {{ evento.titulo }}.
+{{ evento.inicio|date:"l d \d\e F \d\e Y, H:i" }} · {{ evento.sede.nombre }}, {{ evento.sede.direccion }}
+
+Tus boletos (muestra el código en la entrada; cada uno sirve una sola vez):
+{% for boleto in boletos %}- {{ boleto.tipo.nombre }}: {{ boleto.codigo }}
+{% endfor %}
+Puedes verlos también aquí: {{ url }}
+
+Saludos,
+El equipo de Taquilla
+{% endautoescape %}

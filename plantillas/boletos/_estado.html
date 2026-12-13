@@ -1,0 +1,6 @@
+{% if compra.vencida %}<span class="badge text-bg-secondary">Vencida</span>
+{% elif compra.estado == "apartada" %}<span class="badge text-bg-warning">Esperando el pago</span>
+{% elif compra.estado == "ficha" %}<span class="badge text-bg-info">Ficha OXXO por pagar</span>
+{% elif compra.estado == "pagada" %}<span class="badge text-bg-success">Pagada</span>
+{% elif compra.estado == "cancelada" %}<span class="badge text-bg-secondary">Cancelada</span>
+{% elif compra.estado == "reembolsada" %}<span class="badge text-bg-dark">Reembolsada</span>{% endif %}

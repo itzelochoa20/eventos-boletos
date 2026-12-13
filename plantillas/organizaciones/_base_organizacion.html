@@ -21,6 +21,9 @@
       <li class="nav-item">
         <a class="nav-link {% if seccion == 'sedes' %}active{% endif %}" href="{% url 'sedes' organizacion.slug %}">Sedes</a>
       </li>
+      <li class="nav-item">
+        <a class="nav-link {% if seccion == 'ventas' %}active{% endif %}" href="{% url 'ventas' organizacion.slug %}">Ventas</a>
+      </li>
     {% endif %}
     {% if es_organizador %}
       <li class="nav-item">

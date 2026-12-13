@@ -1,0 +1,67 @@
+<!-- plantillas/boletos/detalle_compra.html -->
+{% extends "_base.html" %}
+
+{% block titulo %}Tu compra · {{ compra.evento.titulo }}{% endblock titulo %}
+
+{% block contenido %}
+  <div class="row">
+    <div class="col-lg-8">
+      <p class="mb-1"><a href="{% url 'mis_compras' %}">← Mis compras</a></p>
+      <h1 class="h3">{{ compra.evento.titulo }} {% include "boletos/_estado.html" %}</h1>
+      <p class="text-body-secondary">{{ compra.evento.inicio|date:"l d \d\e F \d\e Y, H:i" }} · {{ compra.evento.sede }}</p>
+
+      {% if compra.estado == "apartada" and not compra.vencida %}
+        {% if regreso == "cancelado" %}
+          <div class="alert alert-warning">
+            <strong>Tu pago no se completó.</strong> Si tu tarjeta fue rechazada, puedes intentar con otra:
+            tus lugares siguen apartados hasta las {{ compra.apartado_hasta|time:"H:i" }}.
+          </div>
+        {% elif regreso == "listo" %}
+          <div class="alert alert-info">Estamos confirmando tu pago con el banco. Recarga la página en unos segundos.</div>
+        {% else %}
+          <div class="alert alert-warning">Apartamos tus lugares hasta las <strong>{{ compra.apartado_hasta|time:"H:i" }}</strong>. Si no pagas antes, se liberan.</div>
+        {% endif %}
+      {% elif compra.estado == "ficha" and not compra.vencida %}
+        <div class="alert alert-info">
+          Paga tu ficha en cualquier OXXO antes del <strong>{{ compra.apartado_hasta|date:"d/m/Y H:i" }}</strong>.
+          Cuando se acredite te mandamos tus boletos por correo.
+          {% if compra.url_ficha %}<br><a href="{{ compra.url_ficha }}" class="alert-link" target="_blank" rel="noopener">Ver mi ficha OXXO</a>{% endif %}
+        </div>
+      {% elif compra.vencida %}
+        <div class="alert alert-secondary">El apartado venció y los lugares se liberaron. Puedes hacer una nueva compra.</div>
+      {% elif compra.estado == "pagada" %}
+        <div class="alert alert-success">¡Listo! Pagaste el {{ compra.pagada_en|date:"d/m/Y H:i" }}. También te mandamos tus códigos por correo.</div>
+      {% elif compra.estado == "reembolsada" %}
+        <div class="alert alert-dark">Tu pago llegó cuando el apartado ya había vencido y los lugares se vendieron. Te devolvimos el dinero.</div>
+      {% endif %}
+
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Boleto</th><th>Código</th><th class="text-end">Precio</th></tr></thead>
+          <tbody>
+            {% for boleto in boletos %}
+              <tr>
+                <td>{{ boleto.tipo.nombre }}</td>
+                <td>{% if compra.estado == "pagada" %}<code class="fs-5">{{ boleto.codigo }}</code>{% else %}<span class="text-body-secondary">Al pagar</span>{% endif %}</td>
+                <td class="text-end">${{ boleto.precio }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><th colspan="2">Total ({{ compra.get_metodo_display|lower }})</th><th class="text-end">${{ compra.total }}</th></tr></tfoot>
+        </table>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        {% if compra.puede_pagarse %}
+          <a href="{{ compra.url_pago }}" class="btn btn-primary">Ir a pagar</a>
+        {% endif %}
+        {% if compra.estado == "apartada" and not compra.vencida or compra.estado == "ficha" and not compra.vencida %}
+          <form method="post" action="{% url 'cancelar_compra' compra.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger">Cancelar apartado</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock contenido %}

@@ -1,0 +1,22 @@
+<!-- plantillas/boletos/mis_compras.html -->
+{% extends "_base.html" %}
+
+{% block titulo %}Mis compras{% endblock titulo %}
+
+{% block contenido %}
+  <h1 class="mb-4">Mis compras</h1>
+  <div class="list-group">
+    {% for compra in compras %}
+      <a href="{{ compra.get_absolute_url }}" class="list-group-item list-group-item-action">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <strong>{{ compra.evento.titulo }}</strong>
+          {% include "boletos/_estado.html" %}
+        </div>
+        <small class="text-body-secondary">{{ compra.evento.inicio|date:"d/m/Y H:i" }} · {{ compra.evento.sede.nombre }} · {{ compra.cantidad }} boleto{{ compra.cantidad|pluralize }} · ${{ compra.total }}</small>
+      </a>
+    {% empty %}
+      <p class="text-body-secondary">Todavía no tienes compras. <a href="{% url 'cartelera' %}">Ve la cartelera</a>.</p>
+    {% endfor %}
+  </div>
+  {% include "_paginacion.html" %}
+{% endblock contenido %}

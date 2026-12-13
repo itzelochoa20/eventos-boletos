@@ -12,6 +12,16 @@ services:
       - redis
   redis:
     image: redis:8
+  stripe:
+    image: stripe/stripe-cli:v1.53.1
+    command: >-
+      listen
+      --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired
+      --forward-to web:8000/stripe/webhook/
+    environment:
+      - STRIPE_API_KEY=${STRIPE_SECRET_KEY}
+    depends_on:
+      - web
   db:
     image: postgres:18
     volumes:

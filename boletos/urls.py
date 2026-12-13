@@ -1,0 +1,26 @@
+# boletos/urls.py
+from django.urls import path
+
+from .views import (
+    VistaCancelarCompra,
+    VistaComprar,
+    VistaCredencial,
+    VistaDetalleCompra,
+    VistaMisCompras,
+    VistaVentas,
+    webhook_stripe,
+)
+
+urlpatterns = [
+    path("eventos/<uuid:pk>/comprar/", VistaComprar.as_view(), name="comprar"),
+    path("mis-compras/", VistaMisCompras.as_view(), name="mis_compras"),
+    path("compras/<uuid:pk>/", VistaDetalleCompra.as_view(), name="detalle_compra"),
+    path("compras/<uuid:pk>/cancelar/", VistaCancelarCompra.as_view(), name="cancelar_compra"),
+    path("stripe/webhook/", webhook_stripe, name="webhook_stripe"),
+    path("o/<slug:slug>/ventas/", VistaVentas.as_view(), name="ventas"),
+    path(
+        "o/<slug:slug>/ventas/<uuid:pk>/credencial/",
+        VistaCredencial.as_view(),
+        name="credencial",
+    ),
+]

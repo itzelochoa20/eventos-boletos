@@ -24,25 +24,43 @@
       {% if evento.descripcion %}<p>{{ evento.descripcion|linebreaksbr }}</p>{% endif %}
 
       <h2 class="h5 mt-4">Boletos</h2>
-      <ul class="list-group mb-3">
-        {% for tipo in tipos %}
-          <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span>
-              {{ tipo.nombre }}
-              {% if tipo.requiere_credencial %}<br><small class="text-body-secondary">Requiere credencial de estudiante</small>{% endif %}
-            </span>
-            <span class="text-end">
-              {% if tipo.en_preventa %}
-                <span class="badge text-bg-warning">Preventa</span>
-                <strong>${{ tipo.precio_preventa }}</strong>
-                <br><small class="text-body-secondary"><s>${{ tipo.precio }}</s> desde el {{ tipo.fin_preventa|date:"d/m/Y H:i" }}</small>
-              {% else %}
-                <strong>${{ tipo.precio }}</strong>
-              {% endif %}
-            </span>
-          </li>
-        {% endfor %}
-      </ul>
+      {% if evento.en_venta %}
+        <form method="post" action="{% url 'comprar' evento.pk %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">{% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+          {% endif %}
+          {% include "eventos/_tipos.html" with con_cantidad=True %}
+          {% if pide_credencial %}
+            <div class="mb-3">
+              <label for="{{ form.credencial.id_for_label }}" class="form-label">{{ form.credencial.label }} <small class="text-body-secondary">(solo si compras boletos de estudiante)</small></label>
+              <input type="file" name="credencial" id="{{ form.credencial.id_for_label }}" accept=".pdf,.jpg,.jpeg,.png"
+                     class="form-control {% if form.credencial.errors %}is-invalid{% endif %}">
+              {% for error in form.credencial.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+              <div class="form-text">{{ form.credencial.help_text }}</div>
+            </div>
+          {% endif %}
+          <fieldset class="mb-3">
+            <legend class="form-label fs-6">Forma de pago</legend>
+            {% for opcion in form.metodo %}
+              <div class="form-check">
+                {{ opcion.tag }}
+                <label class="form-check-label" for="{{ opcion.id_for_label }}">{{ opcion.choice_label }}</label>
+              </div>
+            {% endfor %}
+            <div class="form-text">Con tarjeta apartamos tus lugares 10 minutos. Con OXXO, hasta que venza tu ficha.</div>
+          </fieldset>
+          {% if user.is_authenticated %}
+            <button type="submit" class="btn btn-primary">Apartar y pagar</button>
+            <p class="small text-body-secondary mt-2 mb-0">Máximo {{ maximo }} boletos por persona en este evento{% if ya_tiene %}; ya tienes {{ ya_tiene }}{% endif %}.</p>
+          {% else %}
+            <a href="{% url 'account_login' %}?next={{ request.path|urlencode }}" class="btn btn-primary">Inicia sesión para comprar</a>
+          {% endif %}
+        </form>
+      {% else %}
+        {% include "eventos/_tipos.html" %}
+        <p class="text-body-secondary">Este evento ya no está a la venta.</p>
+      {% endif %}
     </div>
   </div>
 {% endblock contenido %}

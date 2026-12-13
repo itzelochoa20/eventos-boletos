@@ -5,3 +5,4 @@ staticfiles/
 .env
 media/
 .DS_Store
+privado/

@@ -1,0 +1,48 @@
+<!-- plantillas/boletos/ventas.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+
+{% block titulo %}Ventas · {{ organizacion.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  <h2 class="h5">Ventas</h2>
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-sm">
+      <select name="evento" class="form-select" aria-label="Evento">
+        <option value="">Todos los eventos</option>
+        {% for evento in eventos %}
+          <option value="{{ evento.pk }}" {% if request.GET.evento == evento.pk|stringformat:"s" %}selected{% endif %}>{{ evento.titulo }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm">
+      <select name="estado" class="form-select" aria-label="Estado">
+        <option value="">Todos los estados</option>
+        {% for valor, texto in estados %}
+          <option value="{{ valor }}" {% if request.GET.estado == valor %}selected{% endif %}>{{ texto }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-auto"><button class="btn btn-outline-primary">Filtrar</button></div>
+  </form>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Fecha</th><th>Comprador</th><th>Evento</th><th class="text-end">Boletos</th><th class="text-end">Total</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for compra in compras %}
+          <tr>
+            <td class="text-nowrap">{{ compra.creada|date:"d/m/Y H:i" }}</td>
+            <td>{{ compra.usuario.email }}</td>
+            <td>{{ compra.evento.titulo }}</td>
+            <td class="text-end">{{ compra.cantidad }}</td>
+            <td class="text-end">${{ compra.total }}</td>
+            <td>{% include "boletos/_estado.html" %}</td>
+            <td>{% if compra.credencial %}<a href="{% url 'credencial' organizacion.slug compra.pk %}" target="_blank">Credencial</a>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-body-secondary">No hay compras con esos filtros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_paginacion.html" %}
+{% endblock organizacion %}
