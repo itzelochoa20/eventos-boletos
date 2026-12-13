@@ -1,0 +1,20 @@
+<!-- plantillas/organizaciones/invitar.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+{% load crispy_forms_tags %}
+
+{% block titulo %}Invitar · {{ organizacion.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  <div class="row">
+    <div class="col-md-8 col-lg-6">
+      <h2 class="h5">Invitar a una persona</h2>
+      <p class="text-body-secondary">Le enviaremos un enlace por correo que sirve una sola vez.</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button type="submit" class="btn btn-primary">Enviar invitación</button>
+        <a href="{% url 'miembros' organizacion.slug %}" class="btn btn-outline-secondary">Cancelar</a>
+      </form>
+    </div>
+  </div>
+{% endblock organizacion %}

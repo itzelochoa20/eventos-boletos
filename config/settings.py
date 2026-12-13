@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     # Apps locales
     "cuentas",
+    "organizaciones",
     "paginas",
 ]
 
@@ -162,6 +163,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "cuentas.UsuarioPersonalizado"
 
+LOGIN_URL = "account_login"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "inicio"
 
@@ -173,7 +175,7 @@ AUTHENTICATION_BACKENDS = [
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_SESSION_REMEMBER = True
-ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Mi proyecto] "
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Taquilla] "
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_EMAIL_NOTIFICATIONS = True
@@ -207,10 +209,10 @@ EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", default="")
 EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = env.str(
-    "DEFAULT_FROM_EMAIL", default="Mi proyecto <no-responder@localhost>"
+    "DEFAULT_FROM_EMAIL", default="Taquilla <no-responder@localhost>"
 )
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
-EMAIL_SUBJECT_PREFIX = "[Mi proyecto] "
+EMAIL_SUBJECT_PREFIX = "[Taquilla] "
 ADMINS = [("Administración", correo) for correo in env.list("ADMINS", default=[])]
 
 ADMIN_URL = env.str("ADMIN_URL", default="admin/")

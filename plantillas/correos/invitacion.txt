@@ -1,0 +1,12 @@
+{% autoescape off %}Hola:
+
+{{ invitacion.invitada_por.email }} te invitó a unirte a {{ invitacion.organizacion.nombre }} en Taquilla como {{ invitacion.get_rol_display|lower }}.
+
+Para aceptar, abre este enlace (sirve una sola vez y vence el {{ invitacion.vence|date:"d/m/Y H:i" }}):
+{{ url }}
+
+Si todavía no tienes cuenta, regístrate con este mismo correo ({{ invitacion.correo }}) y vuelve a abrir el enlace.
+
+Saludos,
+El equipo de Taquilla
+{% endautoescape %}

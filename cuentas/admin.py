@@ -13,3 +13,4 @@ class UsuarioPersonalizadoAdmin(UserAdmin):
     form = FormularioCambioUsuario
     model = UsuarioPersonalizado
     list_display = ["email", "username", "is_superuser"]
+    search_fields = ["email", "username"]

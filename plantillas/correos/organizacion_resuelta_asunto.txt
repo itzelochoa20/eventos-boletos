@@ -1,0 +1,1 @@
+{% if organizacion.estado == "aprobada" %}{{ organizacion.nombre }} fue aprobada{% else %}{{ organizacion.nombre }} no fue aprobada{% endif %}

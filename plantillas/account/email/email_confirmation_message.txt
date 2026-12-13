@@ -1,6 +1,6 @@
 {% extends "account/email/base_message.txt" %}
 
-{% block content %}{% autoescape off %}Recibimos una solicitud para crear una cuenta en Mi proyecto con este correo ({{ user.email }}).
+{% block content %}{% autoescape off %}Recibimos una solicitud para crear una cuenta en Taquilla con este correo ({{ user.email }}).
 
 Para confirmar que es tuyo, abre este enlace:
 

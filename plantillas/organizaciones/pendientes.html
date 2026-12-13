@@ -1,0 +1,28 @@
+<!-- plantillas/organizaciones/pendientes.html -->
+{% extends "_base.html" %}
+
+{% block titulo %}Organizaciones por aprobar{% endblock titulo %}
+
+{% block contenido %}
+  <h1 class="mb-4">Organizaciones por aprobar</h1>
+  <div class="list-group">
+    {% for organizacion in organizaciones %}
+      <div class="list-group-item">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <strong>{{ organizacion.nombre }}</strong>
+            <br><small class="text-body-secondary">{{ organizacion.dueno.email }} · {{ organizacion.creada|date:"d/m/Y H:i" }}</small>
+            {% if organizacion.descripcion %}<p class="mb-0 mt-1">{{ organizacion.descripcion }}</p>{% endif %}
+          </div>
+          <form method="post" action="{% url 'resolver_organizacion' organizacion.slug %}" class="d-flex gap-2 align-items-start">
+            {% csrf_token %}
+            <button type="submit" name="accion" value="aprobar" class="btn btn-success btn-sm">Aprobar</button>
+            <button type="submit" name="accion" value="rechazar" class="btn btn-outline-danger btn-sm">Rechazar</button>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <p class="text-body-secondary">No hay solicitudes pendientes.</p>
+    {% endfor %}
+  </div>
+{% endblock contenido %}

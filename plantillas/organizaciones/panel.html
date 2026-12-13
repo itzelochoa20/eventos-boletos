@@ -1,0 +1,9 @@
+<!-- plantillas/organizaciones/panel.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+
+{% block titulo %}{{ organizacion.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  {% if organizacion.descripcion %}<p class="lead">{{ organizacion.descripcion }}</p>{% endif %}
+  <p class="text-body-secondary">Aquí verás los eventos y los indicadores de ventas de tu organización.</p>
+{% endblock organizacion %}

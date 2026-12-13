@@ -1,0 +1,8 @@
+{% autoescape off %}Hola:
+
+{% if organizacion.estado == "aprobada" %}Tu organización {{ organizacion.nombre }} fue aprobada. Ya puedes invitar a tu personal y crear tus eventos:
+{{ url }}{% else %}Revisamos tu solicitud y {{ organizacion.nombre }} no fue aprobada. Si crees que es un error, responde a este correo.{% endif %}
+
+Saludos,
+El equipo de Taquilla
+{% endautoescape %}

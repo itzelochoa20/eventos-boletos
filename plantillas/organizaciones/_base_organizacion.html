@@ -1,0 +1,25 @@
+<!-- plantillas/organizaciones/_base_organizacion.html -->
+{% extends "_base.html" %}
+
+{% block contenido %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <p class="text-body-secondary small mb-0">Organización</p>
+      <h1 class="h3 mb-0">{{ organizacion.nombre }}</h1>
+    </div>
+    <span class="badge text-bg-light border">{{ membresia.get_rol_display }}{% if es_dueno %} · dueño{% endif %}</span>
+  </div>
+  {# El menú solo muestra lo que le corresponde a cada rol. #}
+  <ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+      <a class="nav-link {% if seccion == 'panel' %}active{% endif %}" href="{% url 'panel_organizacion' organizacion.slug %}">Panel</a>
+    </li>
+    {% block pestanas %}{% endblock pestanas %}
+    {% if es_organizador %}
+      <li class="nav-item">
+        <a class="nav-link {% if seccion == 'miembros' %}active{% endif %}" href="{% url 'miembros' organizacion.slug %}">Miembros</a>
+      </li>
+    {% endif %}
+  </ul>
+  {% block organizacion %}{% endblock organizacion %}
+{% endblock contenido %}

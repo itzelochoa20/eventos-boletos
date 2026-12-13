@@ -3,5 +3,5 @@
 {% block content %}{% endblock content %}
 
 Saludos,
-El equipo de Mi proyecto
+El equipo de Taquilla
 {% endautoescape %}

@@ -1,0 +1,13 @@
+{% extends "correos/_base.html" %}
+{% block encabezado %}{% if organizacion.estado == "aprobada" %}¡Tu organización fue aprobada!{% else %}Tu solicitud no fue aprobada{% endif %}{% endblock encabezado %}
+{% block contenido %}
+  <p>Hola:</p>
+  {% if organizacion.estado == "aprobada" %}
+    <p>Tu organización <strong>{{ organizacion.nombre }}</strong> fue aprobada. Ya puedes invitar
+       a tu personal y crear tus eventos.</p>
+    {% include "correos/_boton.html" with texto="Ir a mis organizaciones" %}
+  {% else %}
+    <p>Revisamos tu solicitud y <strong>{{ organizacion.nombre }}</strong> no fue aprobada.
+       Si crees que es un error, responde a este correo.</p>
+  {% endif %}
+{% endblock contenido %}

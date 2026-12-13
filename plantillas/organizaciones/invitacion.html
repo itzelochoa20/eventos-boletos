@@ -1,0 +1,22 @@
+<!-- plantillas/organizaciones/invitacion.html -->
+{% extends "_base.html" %}
+
+{% block titulo %}Invitación{% endblock titulo %}
+
+{% block contenido %}
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <h1 class="h3">Invitación a {{ invitacion.organizacion.nombre }}</h1>
+      {% if motivo %}
+        <div class="alert alert-warning">{{ motivo }}</div>
+        <a href="{% url 'mis_organizaciones' %}" class="btn btn-outline-primary">Ir a mis organizaciones</a>
+      {% else %}
+        <p>Te invitaron a unirte como <strong>{{ invitacion.get_rol_display|lower }}</strong>.</p>
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">Aceptar invitación</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endblock contenido %}

@@ -1,0 +1,61 @@
+<!-- plantillas/organizaciones/miembros.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+
+{% block titulo %}Miembros · {{ organizacion.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Miembros</h2>
+    {% if es_dueno %}
+      <a href="{% url 'invitar' organizacion.slug %}" class="btn btn-primary btn-sm">Invitar</a>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Correo</th><th>Rol</th>{% if es_dueno %}<th class="text-end">Acciones</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for m in membresias %}
+          <tr>
+            <td>{{ m.usuario.email }}{% if m.usuario_id == organizacion.dueno_id %} <span class="badge text-bg-dark">dueño</span>{% endif %}</td>
+            <td>{{ m.get_rol_display }}</td>
+            {% if es_dueno %}
+              <td class="text-end">
+                {% if m.usuario_id != organizacion.dueno_id %}
+                  <form method="post" action="{% url 'cambiar_rol' organizacion.slug m.pk %}" class="d-inline-flex gap-1">
+                    {% csrf_token %}
+                    <select name="rol" class="form-select form-select-sm" aria-label="Rol de {{ m.usuario.email }}">
+                      {% for valor, nombre in roles %}
+                        <option value="{{ valor }}" {% if valor == m.rol %}selected{% endif %}>{{ nombre }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Cambiar</button>
+                  </form>
+                  <form method="post" action="{% url 'quitar_miembro' organizacion.slug m.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Quitar</button>
+                  </form>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if invitaciones %}
+    <h2 class="h5 mt-4">Invitaciones pendientes</h2>
+    <ul class="list-group">
+      {% for invitacion in invitaciones %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+          <span>{{ invitacion.correo }} · {{ invitacion.get_rol_display }}</span>
+          {% if invitacion.vencida %}
+            <span class="badge text-bg-secondary">Vencida</span>
+          {% else %}
+            <small class="text-body-secondary">Vence el {{ invitacion.vence|date:"d/m/Y H:i" }}</small>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock organizacion %}

@@ -1,0 +1,12 @@
+{% extends "correos/_base.html" %}
+{% block encabezado %}Te invitaron a {{ invitacion.organizacion.nombre }}{% endblock encabezado %}
+{% block contenido %}
+  <p>Hola:</p>
+  <p><strong>{{ invitacion.invitada_por.email }}</strong> te invitó a unirte a
+     <strong>{{ invitacion.organizacion.nombre }}</strong> en Taquilla como
+     <strong>{{ invitacion.get_rol_display|lower }}</strong>.</p>
+  {% include "correos/_boton.html" with texto="Aceptar la invitación" %}
+  <p style="color: #64748b; font-size: 13px;">El enlace sirve una sola vez y vence el
+     {{ invitacion.vence|date:"d/m/Y H:i" }}. Si todavía no tienes cuenta, regístrate con este
+     mismo correo ({{ invitacion.correo }}) y vuelve a abrir el enlace.</p>
+{% endblock contenido %}

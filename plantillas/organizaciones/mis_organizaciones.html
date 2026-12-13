@@ -1,0 +1,40 @@
+<!-- plantillas/organizaciones/mis_organizaciones.html -->
+{% extends "_base.html" %}
+
+{% block titulo %}Mis organizaciones{% endblock titulo %}
+
+{% block contenido %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="mb-0">Mis organizaciones</h1>
+    <a href="{% url 'nueva_organizacion' %}" class="btn btn-primary">Registrar organización</a>
+  </div>
+
+  <div class="list-group mb-4">
+    {% for membresia in membresias %}
+      <a href="{{ membresia.organizacion.get_absolute_url }}"
+         class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+        <strong>{{ membresia.organizacion.nombre }}</strong>
+        <span class="badge text-bg-light border">{{ membresia.get_rol_display }}</span>
+      </a>
+    {% empty %}
+      <p class="text-body-secondary">Todavía no perteneces a ninguna organización.
+        Registra la tuya o pide a un organizador que te invite.</p>
+    {% endfor %}
+  </div>
+
+  {% if solicitudes %}
+    <h2 class="h5">Mis solicitudes</h2>
+    <ul class="list-group">
+      {% for organizacion in solicitudes %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          {{ organizacion.nombre }}
+          {% if organizacion.estado == "pendiente" %}
+            <span class="badge text-bg-warning">Pendiente de aprobación</span>
+          {% else %}
+            <span class="badge text-bg-danger">Rechazada</span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock contenido %}
