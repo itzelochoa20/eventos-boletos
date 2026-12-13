@@ -3,10 +3,12 @@
 {% block titulo %}Inicio{% endblock titulo %}
 
 {% block contenido %}
-  <h1>Taquilla</h1>
-  {% if user.is_authenticated %}
-    <p>Hola, {{ user.email }}. Qué bueno verte de nuevo.</p>
-  {% else %}
-    <p>Te damos la bienvenida.</p>
-  {% endif %}
+  <div class="py-4">
+    <h1>Taquilla</h1>
+    <p class="lead">Boletos para congresos y conciertos locales, con código único y control de acceso.</p>
+    <a href="{% url 'cartelera' %}" class="btn btn-primary">Ver la cartelera</a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'mis_organizaciones' %}" class="btn btn-outline-secondary">Organizar un evento</a>
+    {% endif %}
+  </div>
 {% endblock contenido %}

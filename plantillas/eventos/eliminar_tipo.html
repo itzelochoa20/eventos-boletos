@@ -1,0 +1,14 @@
+<!-- plantillas/eventos/eliminar_tipo.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+
+{% block titulo %}Eliminar boleto{% endblock titulo %}
+
+{% block organizacion %}
+  <h2 class="h5">Eliminar el boleto «{{ object.nombre }}»</h2>
+  <p>¿Seguro? Esta acción no se puede deshacer.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+    <a href="{{ evento.url_organizacion }}" class="btn btn-outline-secondary">Cancelar</a>
+  </form>
+{% endblock organizacion %}

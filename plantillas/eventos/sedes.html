@@ -1,0 +1,21 @@
+<!-- plantillas/eventos/sedes.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+
+{% block titulo %}Sedes · {{ organizacion.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Sedes</h2>
+    <a href="{% url 'nueva_sede' organizacion.slug %}" class="btn btn-primary btn-sm">Nueva sede</a>
+  </div>
+  <div class="list-group">
+    {% for sede in sedes %}
+      <a href="{% url 'editar_sede' organizacion.slug sede.pk %}" class="list-group-item list-group-item-action">
+        <strong>{{ sede.nombre }}</strong><br>
+        <small class="text-body-secondary">{{ sede.direccion }}, {{ sede.ciudad }}</small>
+      </a>
+    {% empty %}
+      <p class="text-body-secondary">Todavía no hay sedes.</p>
+    {% endfor %}
+  </div>
+{% endblock organizacion %}

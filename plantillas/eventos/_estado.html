@@ -1,0 +1,5 @@
+{% if estado == "borrador" %}<span class="badge text-bg-secondary">Borrador</span>
+{% elif estado == "publicado" %}<span class="badge text-bg-success">Publicado</span>
+{% elif estado == "acceso" %}<span class="badge text-bg-primary">Acceso abierto</span>
+{% elif estado == "finalizado" %}<span class="badge text-bg-dark">Finalizado</span>
+{% elif estado == "cancelado" %}<span class="badge text-bg-danger">Cancelado</span>{% endif %}

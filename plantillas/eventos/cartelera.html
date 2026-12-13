@@ -1,0 +1,15 @@
+<!-- plantillas/eventos/cartelera.html -->
+{% extends "_base.html" %}
+
+{% block titulo %}Cartelera{% endblock titulo %}
+
+{% block contenido %}
+  <h1 class="mb-4">Cartelera</h1>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+    {% for evento in eventos %}
+      {% include "eventos/_tarjeta.html" %}
+    {% empty %}
+      <p class="text-body-secondary">Todavía no hay eventos a la venta.</p>
+    {% endfor %}
+  </div>
+{% endblock contenido %}

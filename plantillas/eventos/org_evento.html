@@ -1,0 +1,89 @@
+<!-- plantillas/eventos/org_evento.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+
+{% block titulo %}{{ evento.titulo }} · {{ organizacion.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h2 class="h4 mb-1">{{ evento.titulo }} {% include "eventos/_estado.html" with estado=evento.estado %}</h2>
+      <p class="text-body-secondary mb-0">{{ evento.inicio|date:"d/m/Y H:i" }} – {{ evento.fin|date:"d/m/Y H:i" }} · {{ evento.sede }}</p>
+      <small class="text-body-secondary">Responsable: {{ evento.responsable.email }}</small>
+    </div>
+    <div class="d-flex gap-2">
+      {% if evento.estado != "borrador" %}
+        <a href="{{ evento.get_absolute_url }}" class="btn btn-sm btn-outline-secondary">Ver página pública</a>
+      {% endif %}
+      {% if puede_editar %}
+        <a href="{% url 'editar_evento' organizacion.slug evento.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if transiciones %}
+    <div class="card mb-4">
+      <div class="card-body">
+        <h3 class="h6">Cambiar estado</h3>
+        {% for t in transiciones %}
+          <form method="post" action="{% url 'cambiar_estado_evento' organizacion.slug evento.pk %}" class="row g-2 align-items-center mb-2">
+            {% csrf_token %}
+            <input type="hidden" name="a" value="{{ t.a }}">
+            <div class="col-sm">
+              <input type="text" name="comentario" maxlength="300" class="form-control form-control-sm"
+                     placeholder="Comentario{% if t.comentario_obligatorio %} (obligatorio){% else %} (opcional){% endif %}"
+                     aria-label="Comentario" {% if t.comentario_obligatorio %}required{% endif %}>
+            </div>
+            <div class="col-sm-auto">
+              <button type="submit" class="btn btn-sm {% if t.a == 'cancelado' %}btn-outline-danger{% else %}btn-primary{% endif %}">{{ t.texto }}</button>
+            </div>
+          </form>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h3 class="h5 mb-0">Tipos de boleto</h3>
+    {% if puede_editar %}
+      <a href="{% url 'nuevo_tipo' organizacion.slug evento.pk %}" class="btn btn-sm btn-primary">Agregar tipo</a>
+    {% endif %}
+  </div>
+  <div class="table-responsive mb-4">
+    <table class="table align-middle">
+      <thead><tr><th>Tipo</th><th class="text-end">Cupo</th><th class="text-end">Precio</th><th>Preventa</th>{% if puede_editar %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for tipo in tipos %}
+          <tr>
+            <td>{{ tipo.nombre }}{% if tipo.requiere_credencial %} <span class="badge text-bg-info">credencial</span>{% endif %}</td>
+            <td class="text-end">{{ tipo.cupo }}</td>
+            <td class="text-end">${{ tipo.precio }}</td>
+            <td>{% if tipo.precio_preventa %}${{ tipo.precio_preventa }} hasta {{ tipo.fin_preventa|date:"d/m/Y H:i" }}{% else %}—{% endif %}</td>
+            {% if puede_editar %}
+              <td class="text-end text-nowrap">
+                <a href="{% url 'editar_tipo' organizacion.slug evento.pk tipo.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
+                {% if evento.estado == "borrador" %}
+                  <a href="{% url 'eliminar_tipo' organizacion.slug evento.pk tipo.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-body-secondary">Sin tipos de boleto todavía.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="h5">Historial</h3>
+  <ul class="list-group">
+    {% for cambio in historial %}
+      <li class="list-group-item">
+        <strong>{{ cambio.get_de_display }} → {{ cambio.get_a_display }}</strong>
+        <small class="text-body-secondary">· {{ cambio.usuario.email }} · {{ cambio.fecha|date:"d/m/Y H:i" }}</small>
+        {% if cambio.comentario %}<br>{{ cambio.comentario }}{% endif %}
+      </li>
+    {% empty %}
+      <li class="list-group-item text-body-secondary">Sin cambios de estado todavía.</li>
+    {% endfor %}
+  </ul>
+{% endblock organizacion %}

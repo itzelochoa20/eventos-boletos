@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     # Apps locales
     "cuentas",
     "organizaciones",
+    "eventos",
     "paginas",
 ]
 

@@ -1,0 +1,19 @@
+<!-- plantillas/eventos/formulario.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+{% load crispy_forms_tags %}
+
+{% block titulo %}{{ titulo_pagina }} · {{ organizacion.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  <div class="row">
+    <div class="col-lg-8">
+      <h2 class="h5">{{ titulo_pagina }}{% if evento %} · {{ evento.titulo }}{% endif %}</h2>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a href="{% if evento %}{{ evento.url_organizacion }}{% elif seccion == 'sedes' %}{% url 'sedes' organizacion.slug %}{% else %}{% url 'eventos_org' organizacion.slug %}{% endif %}" class="btn btn-outline-secondary">Cancelar</a>
+      </form>
+    </div>
+  </div>
+{% endblock organizacion %}

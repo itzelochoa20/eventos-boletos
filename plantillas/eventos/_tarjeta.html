@@ -1,0 +1,18 @@
+{% load static %}
+<div class="col">
+  <a href="{{ evento.get_absolute_url }}" class="card h-100 text-decoration-none shadow-sm">
+    {% if evento.miniatura %}
+      <img src="{{ evento.miniatura.url }}" class="card-img-top" alt="" width="480" height="270">
+    {% else %}
+      <img src="{% static 'img/sin-imagen.svg' %}" class="card-img-top" alt="" width="480" height="270">
+    {% endif %}
+    <div class="card-body">
+      <p class="small text-body-secondary mb-1">{{ evento.inicio|date:"D d M Y · H:i" }}</p>
+      <h2 class="h5 card-title text-body">{{ evento.titulo }}</h2>
+      <p class="card-text text-body-secondary mb-0">{{ evento.sede.nombre }} · {{ evento.sede.ciudad }}</p>
+    </div>
+    {% if evento.precio_desde %}
+      <div class="card-footer bg-transparent text-body">Desde <strong>${{ evento.precio_desde }}</strong></div>
+    {% endif %}
+  </a>
+</div>

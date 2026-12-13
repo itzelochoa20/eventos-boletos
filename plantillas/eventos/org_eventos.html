@@ -1,0 +1,26 @@
+<!-- plantillas/eventos/org_eventos.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+
+{% block titulo %}Eventos · {{ organizacion.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Eventos</h2>
+    {% if es_organizador %}
+      <a href="{% url 'nuevo_evento' organizacion.slug %}" class="btn btn-primary btn-sm">Nuevo evento</a>
+    {% endif %}
+  </div>
+  <div class="list-group">
+    {% for evento in eventos %}
+      <a href="{{ evento.url_organizacion }}" class="list-group-item list-group-item-action">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <strong>{{ evento.titulo }}</strong>
+          {% include "eventos/_estado.html" with estado=evento.estado %}
+        </div>
+        <small class="text-body-secondary">{{ evento.inicio|date:"d/m/Y H:i" }} · {{ evento.sede.nombre }} · Responsable: {{ evento.responsable.email }}</small>
+      </a>
+    {% empty %}
+      <p class="text-body-secondary">Todavía no hay eventos.{% if es_organizador %} Primero registra una sede y luego crea tu evento.{% endif %}</p>
+    {% endfor %}
+  </div>
+{% endblock organizacion %}
