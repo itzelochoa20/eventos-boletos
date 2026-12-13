@@ -1,0 +1,9 @@
+{% extends "_base.html" %}
+
+{% block titulo %}Acceso denegado{% endblock titulo %}
+
+{% block contenido %}
+  <h1 class="h3">Acceso denegado</h1>
+  <p>No tienes permiso para ver esta página.</p>
+  <a href="{% url 'inicio' %}" class="btn btn-outline-primary">Volver al inicio</a>
+{% endblock contenido %}

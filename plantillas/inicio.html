@@ -1,0 +1,12 @@
+{% extends "_base.html" %}
+
+{% block titulo %}Inicio{% endblock titulo %}
+
+{% block contenido %}
+  <h1>Mi proyecto</h1>
+  {% if user.is_authenticated %}
+    <p>Hola, {{ user.email }}. Qué bueno verte de nuevo.</p>
+  {% else %}
+    <p>Te damos la bienvenida.</p>
+  {% endif %}
+{% endblock contenido %}

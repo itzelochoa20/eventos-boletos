@@ -1,0 +1,26 @@
+{% extends "account/base_entrance.html" %}
+
+{% block head_title %}Confirmar correo{% endblock head_title %}
+
+{% block content %}
+  <h1 class="h3 mb-3">Confirmar correo</h1>
+  {% if confirmation %}
+    {% if can_confirm %}
+      <p>¿Confirmas que <strong>{{ confirmation.email_address.email }}</strong> es tu correo?</p>
+      <form method="post" action="{% url 'account_confirm_email' confirmation.key %}">
+        {% csrf_token %}
+        {{ redirect_field }}
+        <button type="submit" class="btn btn-primary">Sí, confirmar</button>
+      </form>
+    {% else %}
+      <div class="alert alert-warning">
+        No se puede confirmar {{ confirmation.email_address.email }} porque otra cuenta ya lo confirmó.
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="alert alert-warning">
+      Este enlace ya venció o no es válido. Para recibir uno nuevo,
+      <a href="{% url 'account_login' %}" class="alert-link">inicia sesión</a>.
+    </div>
+  {% endif %}
+{% endblock content %}

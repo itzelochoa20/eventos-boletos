@@ -1,0 +1,35 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    ports:
+      - 127.0.0.1:${PUERTO_WEB:-8020}:8000
+    env_file: .env
+    volumes:
+      - media:/code/media
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+  media:
+    image: nginx:1.29-alpine
+    volumes:
+      - media:/usr/share/nginx/html/media:ro
+    ports:
+      - 127.0.0.1:${PUERTO_MEDIA:-8021}:80
+    restart: unless-stopped
+  redis:
+    image: redis:8
+    restart: unless-stopped
+  db:
+    image: postgres:18
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    environment:
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  media:

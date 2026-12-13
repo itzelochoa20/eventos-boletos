@@ -1,0 +1,9 @@
+{% extends "_base.html" %}
+
+{% block titulo %}Página no encontrada{% endblock titulo %}
+
+{% block contenido %}
+  <h1 class="h3">No encontramos esa página</h1>
+  <p>Revisa la dirección o vuelve al inicio.</p>
+  <a href="{% url 'inicio' %}" class="btn btn-outline-primary">Volver al inicio</a>
+{% endblock contenido %}

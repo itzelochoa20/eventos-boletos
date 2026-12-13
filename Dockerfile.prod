@@ -1,0 +1,27 @@
+# Imagen base
+FROM python:3.13-slim-trixie
+
+# Variables de entorno
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Carpeta de trabajo
+WORKDIR /code
+
+# Dependencias
+COPY ./requirements.txt .
+RUN pip install -r requirements.txt
+
+# Código del proyecto
+COPY . .
+
+# Archivos estáticos con huella
+RUN SECRET_KEY=solo-para-construir DATABASE_URL=sqlite:// python manage.py collectstatic --noinput
+
+# Usuario sin privilegios
+RUN useradd --create-home django && mkdir -p media && chown django:django media
+USER django
+
+# Servidor de producción
+CMD ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--workers", "3"]

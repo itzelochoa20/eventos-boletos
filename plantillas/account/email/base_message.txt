@@ -1,0 +1,7 @@
+{% autoescape off %}Hola:
+
+{% block content %}{% endblock content %}
+
+Saludos,
+El equipo de Mi proyecto
+{% endautoescape %}

@@ -1,0 +1,40 @@
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Crear el .env a partir de .env.ejemplo
+        run: |
+          cp .env.ejemplo .env
+          python3 -c "import pathlib, secrets; p = pathlib.Path('.env'); p.write_text(p.read_text().replace('SECRET_KEY=\n', f'SECRET_KEY={secrets.token_urlsafe(50)}\n'))"
+
+      - name: Construir y arrancar
+        run: docker compose up -d --build
+
+      - name: Esperar a PostgreSQL
+        run: |
+          for intento in $(seq 30); do
+            docker compose exec -T db pg_isready -h 127.0.0.1 -U postgres && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Migraciones
+        run: docker compose exec -T web python manage.py migrate
+
+      - name: Migraciones pendientes
+        run: docker compose exec -T web python manage.py makemigrations --check --dry-run
+
+      - name: Pruebas
+        run: docker compose exec -T web python manage.py test
+
+      - name: Registros si algo falló
+        if: failure()
+        run: docker compose logs
