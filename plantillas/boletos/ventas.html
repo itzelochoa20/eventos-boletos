@@ -34,7 +34,7 @@
             <td>{{ compra.usuario.email }}</td>
             <td>{{ compra.evento.titulo }}</td>
             <td class="text-end">{{ compra.cantidad }}</td>
-            <td class="text-end">${{ compra.total }}</td>
+            <td class="text-end">${{ compra.total }}{% if compra.codigo_descuento %}<br><small class="text-body-secondary">{{ compra.codigo_descuento }}</small>{% endif %}</td>
             <td>{% include "boletos/_estado.html" %}</td>
             <td>{% if compra.credencial %}<a href="{% url 'credencial' organizacion.slug compra.pk %}" target="_blank">Credencial</a>{% endif %}</td>
           </tr>

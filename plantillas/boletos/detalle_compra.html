@@ -43,11 +43,14 @@
               <tr>
                 <td>{{ boleto.tipo.nombre }}</td>
                 <td>{% if compra.estado == "pagada" %}<code class="fs-5">{{ boleto.codigo }}</code>{% else %}<span class="text-body-secondary">Al pagar</span>{% endif %}</td>
-                <td class="text-end">${{ boleto.precio }}</td>
+                <td class="text-end">{% if boleto.descuento %}<s class="text-body-secondary small">${{ boleto.precio|add:boleto.descuento }}</s> {% endif %}${{ boleto.precio }}</td>
               </tr>
             {% endfor %}
           </tbody>
-          <tfoot><tr><th colspan="2">Total ({{ compra.get_metodo_display|lower }})</th><th class="text-end">${{ compra.total }}</th></tr></tfoot>
+          <tfoot>
+            {% if compra.descuento %}<tr><td colspan="2">Descuento con el código <strong>{{ compra.codigo_descuento }}</strong></td><td class="text-end">−${{ compra.descuento }}</td></tr>{% endif %}
+            <tr><th colspan="2">Total ({{ compra.get_metodo_display|lower }})</th><th class="text-end">${{ compra.total }}</th></tr>
+          </tfoot>
         </table>
       </div>
 

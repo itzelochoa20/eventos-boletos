@@ -6,6 +6,7 @@ compara `apartado_hasta` con la hora actual: no hay ninguna tarea programada.
 """
 import logging
 from datetime import datetime, timedelta, timezone as tz
+from decimal import Decimal
 
 import stripe
 from django.conf import settings
@@ -17,7 +18,16 @@ from django.utils import timezone
 from eventos.models import Evento, TipoBoleto
 from organizaciones.correos import enviar_aviso
 
-from .models import VIGENCIA_SESION_STRIPE, Boleto, Compra, EventoStripe, ocupa_cupo
+from .models import (
+    VIGENCIA_SESION_STRIPE,
+    Boleto,
+    CodigoDescuento,
+    Compra,
+    EventoStripe,
+    ocupa_cupo,
+)
+
+MINIMO_OXXO = 10  # Stripe no genera fichas OXXO de menos de $10
 
 logger = logging.getLogger(__name__)
 
@@ -89,8 +99,49 @@ def bloquear_tipos(evento):
     }
 
 
+def usos_del_codigo(codigo, momento=None, excluir=None):
+    """Compras pagadas o con apartado vigente que usan el código. Lo vencido no cuenta."""
+    usos = Compra.objects.filter(ocupa_cupo(momento, prefijo=""), codigo_descuento=codigo)
+    if excluir:
+        usos = usos.exclude(pk=excluir.pk)
+    return usos.count()
+
+
+def bloquear_codigo(evento, texto):
+    """Busca el código de la organización del evento y lo bloquea.
+
+    Con el bloqueo, dos pagos al mismo tiempo no pueden usar el último uso:
+    el segundo espera a que el primero termine y ya lo ve contado.
+    """
+    return (
+        CodigoDescuento.objects.select_for_update()
+        .filter(organizacion=evento.organizacion_id, codigo__iexact=texto.strip())
+        .first()
+    )
+
+
+def revisar_codigo(codigo, texto, cantidades, momento):
+    if codigo is None:
+        raise CompraRechazada(f"El código «{texto.strip().upper()}» no existe para este evento.")
+    if not codigo.activo:
+        raise CompraRechazada(f"El código «{codigo}» ya no está activo.")
+    if momento < codigo.valido_desde:
+        raise CompraRechazada(
+            f"El código «{codigo}» se puede usar a partir del "
+            f"{timezone.localtime(codigo.valido_desde):%d/%m/%Y %H:%M}."
+        )
+    if momento >= codigo.valido_hasta:
+        raise CompraRechazada(f"El código «{codigo}» venció.")
+    if usos_del_codigo(codigo, momento) >= codigo.usos_maximos:
+        raise CompraRechazada(f"El código «{codigo}» ya se usó el máximo de veces.")
+    aplicables = set(codigo.tipos.values_list("pk", flat=True)) & set(cantidades)
+    if not aplicables:
+        raise CompraRechazada(f"El código «{codigo}» no aplica a los boletos que elegiste.")
+    return aplicables
+
+
 @transaction.atomic
-def apartar(usuario, evento, cantidades, metodo, credencial=None, momento=None):
+def apartar(usuario, evento, cantidades, metodo, credencial=None, momento=None, codigo=""):
     """Crea la compra con sus boletos apartados. Lanza CompraRechazada si rompe una regla."""
     momento = momento or timezone.now()
     cantidades = {pk: n for pk, n in cantidades.items() if n > 0}
@@ -106,31 +157,61 @@ def apartar(usuario, evento, cantidades, metodo, credencial=None, momento=None):
     if any(tipos[pk].requiere_credencial for pk in cantidades) and not credencial:
         raise CompraRechazada("El boleto de estudiante requiere subir tu credencial vigente.")
     revisar_lugar(usuario, evento, cantidades, tipos, momento)
+    descuento, aplicables = None, set()
+    if codigo and codigo.strip():
+        descuento = bloquear_codigo(evento, codigo)
+        aplicables = revisar_codigo(descuento, codigo, cantidades, momento)
+
+    boletos = []
+    for pk, n in cantidades.items():
+        base = tipos[pk].precio_actual(momento)
+        rebaja = descuento.descuento_para(base) if pk in aplicables else Decimal("0")
+        boletos += [
+            Boleto(tipo=tipos[pk], precio=base - rebaja, descuento=rebaja, titular=usuario)
+            for _ in range(n)
+        ]
+    total = sum(boleto.precio for boleto in boletos)
+    if metodo == Compra.Metodo.OXXO and 0 < total < MINIMO_OXXO:
+        raise CompraRechazada(f"Con OXXO el pago mínimo es de ${MINIMO_OXXO}. Paga con tarjeta.")
 
     if metodo == Compra.Metodo.TARJETA:
         vigencia = timedelta(minutes=settings.MINUTOS_APARTADO_TARJETA)
     else:
         vigencia = VIGENCIA_SESION_STRIPE  # mientras genera su ficha en Stripe
-    total = sum(tipos[pk].precio_actual(momento) * n for pk, n in cantidades.items())
     compra = Compra.objects.create(
         usuario=usuario, evento=evento, metodo=metodo, total=total,
+        codigo_descuento=descuento, descuento=sum(b.descuento for b in boletos),
         apartado_hasta=momento + vigencia,
     )
     if credencial:
         compra.credencial.save(credencial.name, credencial)
-    Boleto.objects.bulk_create(
-        Boleto(compra=compra, tipo=tipos[pk], precio=tipos[pk].precio_actual(momento),
-               titular=usuario)
-        for pk, n in cantidades.items()
-        for _ in range(n)
-    )
+    for boleto in boletos:
+        boleto.compra = compra
+    Boleto.objects.bulk_create(boletos)
     return compra
+
+
+def confirmar_sin_pago(compra):
+    """Una compra de $0 (descuento del 100 %) no pasa por Stripe: queda pagada al momento."""
+    actualizadas = Compra.objects.filter(pk=compra.pk, estado=Compra.Estado.APARTADA).update(
+        estado=Compra.Estado.PAGADA, pagada_en=timezone.now()
+    )
+    if actualizadas:
+        compra.refresh_from_db()
+        enviar_aviso_de_compra("boletos_pagados", compra)
+
+
+def nombre_de_linea(compra, linea):
+    nombre = f"{compra.evento.titulo} · {linea['tipo__nombre']}"
+    if linea["descuento"]:
+        nombre += f" (código {compra.codigo_descuento}: -${linea['descuento']})"
+    return nombre
 
 
 def crear_sesion_de_pago(compra, request):
     """Crea el Checkout de Stripe. El monto sale de los boletos guardados, nunca del navegador."""
     lineas = (
-        compra.boletos.values("tipo__nombre", "precio")
+        compra.boletos.values("tipo__nombre", "precio", "descuento")
         .annotate(cantidad=Count("pk"))
         .order_by("tipo__nombre")
     )
@@ -143,7 +224,7 @@ def crear_sesion_de_pago(compra, request):
                 "price_data": {
                     "currency": "mxn",
                     "unit_amount": int(linea["precio"] * 100),
-                    "product_data": {"name": f"{compra.evento.titulo} · {linea['tipo__nombre']}"},
+                    "product_data": {"name": nombre_de_linea(compra, linea)},
                 },
                 "quantity": linea["cantidad"],
             }
@@ -194,6 +275,10 @@ def hay_lugar_todavia(compra, momento):
         revisar_lugar(compra.usuario, compra.evento, cantidades_de(compra), tipos, momento)
     except CompraRechazada:
         return False
+    if compra.codigo_descuento_id:
+        codigo = CodigoDescuento.objects.select_for_update().get(pk=compra.codigo_descuento_id)
+        if usos_del_codigo(codigo, momento, excluir=compra) >= codigo.usos_maximos:
+            return False  # mientras vencía su apartado, otros agotaron el código
     return True
 
 

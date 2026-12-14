@@ -1,10 +1,15 @@
 # boletos/forms.py
+import re
+
 from django import forms
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from PIL import Image
 
-from .models import Compra
+from eventos.models import TipoBoleto
+
+from .models import CodigoDescuento, Compra
+from .servicios import usos_del_codigo
 
 TAMANO_MAXIMO_CREDENCIAL = 2 * 1024 * 1024  # 2 MB
 EXTENSIONES_CREDENCIAL = ["pdf", "jpg", "jpeg", "png"]
@@ -16,6 +21,10 @@ class FormularioCompra(forms.Form):
         choices=Compra.Metodo.choices,
         initial=Compra.Metodo.TARJETA,
         widget=forms.RadioSelect,
+    )
+    codigo = forms.CharField(
+        label="Código de descuento", max_length=20, required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "class": "text-uppercase"}),
     )
     credencial = forms.FileField(
         label="Credencial de estudiante",
@@ -82,4 +91,62 @@ class FormularioCompra(forms.Form):
             self.add_error(
                 "credencial", "El boleto de estudiante requiere subir tu credencial vigente."
             )
+        return cleaned_data
+
+
+FORMATO_FECHA = "%Y-%m-%dT%H:%M"
+
+
+class FormularioDescuento(forms.ModelForm):
+    class Meta:
+        model = CodigoDescuento
+        fields = [
+            "codigo", "tipo", "valor", "valido_desde", "valido_hasta", "usos_maximos", "tipos",
+            "activo",
+        ]
+        widgets = {
+            "valido_desde": forms.DateTimeInput(attrs={"type": "datetime-local"}, format=FORMATO_FECHA),
+            "valido_hasta": forms.DateTimeInput(attrs={"type": "datetime-local"}, format=FORMATO_FECHA),
+            "tipos": forms.CheckboxSelectMultiple,
+        }
+
+    def __init__(self, *args, organizacion, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.organizacion = organizacion
+        # Solo tipos de boleto de los eventos de esta organización.
+        self.fields["tipos"].queryset = (
+            TipoBoleto.objects.filter(evento__organizacion=organizacion)
+            .select_related("evento")
+            .order_by("evento__inicio", "nombre")
+        )
+        self.fields["tipos"].label_from_instance = lambda t: f"{t.evento.titulo} · {t.nombre}"
+
+    def clean_codigo(self):
+        codigo = self.cleaned_data["codigo"].strip().upper()
+        if not re.fullmatch(r"[A-Z0-9-]{3,20}", codigo):
+            raise forms.ValidationError("Usa de 3 a 20 letras, números o guiones, sin espacios.")
+        repetido = self.organizacion.codigos_descuento.filter(codigo__iexact=codigo)
+        if self.instance.pk:
+            repetido = repetido.exclude(pk=self.instance.pk)
+        if repetido.exists():
+            raise forms.ValidationError("Ya tienes un código igual.")
+        return codigo
+
+    def clean(self):
+        cleaned_data = super().clean()
+        tipo, valor = cleaned_data.get("tipo"), cleaned_data.get("valor")
+        if valor is not None and valor <= 0:
+            self.add_error("valor", "El descuento debe ser mayor que cero.")
+        elif tipo == CodigoDescuento.Tipo.PORCENTAJE and valor is not None and valor > 100:
+            self.add_error("valor", "Un porcentaje no puede pasar de 100.")
+        desde, hasta = cleaned_data.get("valido_desde"), cleaned_data.get("valido_hasta")
+        if desde and hasta and hasta <= desde:
+            self.add_error("valido_hasta", "Debe terminar después de empezar.")
+        usos = cleaned_data.get("usos_maximos")
+        if self.instance.pk and usos is not None:
+            ya_usado = usos_del_codigo(self.instance)
+            if usos < ya_usado:
+                self.add_error("usos_maximos", f"Ya se usó {ya_usado} veces; no puede ser menos.")
+        if usos == 0:
+            self.add_error("usos_maximos", "Debe permitir al menos un uso.")
         return cleaned_data

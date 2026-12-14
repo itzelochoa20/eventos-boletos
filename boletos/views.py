@@ -2,6 +2,7 @@
 import json
 import logging
 import uuid
+from datetime import timedelta
 
 import stripe
 from django.conf import settings
@@ -12,19 +13,21 @@ from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequ
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
+from django.utils import timezone
 from django.views.decorators.http import require_POST
-from django.views.generic import DetailView, ListView
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from eventos.views import VistaDetalleEvento
 from organizaciones.mixins import SoloOrganizadorMixin
 
-from .forms import FormularioCompra
-from .models import Compra
+from .forms import FormularioCompra, FormularioDescuento
+from .models import CodigoDescuento, Compra, ocupa_cupo
 from .servicios import (
     CompraRechazada,
     apartar,
     cancelar,
     cliente_stripe,
+    confirmar_sin_pago,
     crear_sesion_de_pago,
     procesar_evento_de_stripe,
     tipos_con_disponibles,
@@ -45,8 +48,12 @@ class VistaComprar(LoginRequiredMixin, VistaDetalleEvento):
             try:
                 compra = apartar(
                     request.user, evento, form.cantidades(), form.cleaned_data["metodo"],
-                    form.cleaned_data.get("credencial"),
+                    form.cleaned_data.get("credencial"), codigo=form.cleaned_data["codigo"],
                 )
+                if compra.total == 0:
+                    confirmar_sin_pago(compra)
+                    messages.success(request, "¡Listo! Tu código cubrió todo: estos son tus boletos.")
+                    return redirect(compra)
                 return redirect(crear_sesion_de_pago(compra, request))
             except CompraRechazada as error:
                 form.add_error(None, str(error))
@@ -129,7 +136,7 @@ class VistaVentas(SoloOrganizadorMixin, ListView):
         compras = (
             super()
             .get_queryset()
-            .select_related("usuario", "evento")
+            .select_related("usuario", "evento", "codigo_descuento")
             .annotate(cantidad=Count("boletos"))
         )
         if evento := self.request.GET.get("evento"):
@@ -161,3 +168,56 @@ class VistaCredencial(SoloOrganizadorMixin, View):
         if not compra.credencial:
             raise Http404("Esta compra no tiene credencial.")
         return FileResponse(compra.credencial.open("rb"), as_attachment=False)
+
+
+# ---------- Códigos de descuento (módulo +2) ----------
+
+
+class VistaDescuentos(SoloOrganizadorMixin, ListView):
+    model = CodigoDescuento
+    template_name = "boletos/descuentos.html"
+    context_object_name = "codigos"
+    seccion = "descuentos"
+
+    def get_queryset(self):
+        return (
+            super()
+            .get_queryset()
+            .annotate(usos=Count("compras", filter=ocupa_cupo(prefijo="compras__")))
+            .prefetch_related("tipos__evento")
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["ahora"] = timezone.now()
+        return context
+
+
+class DescuentoFormMixin(SoloOrganizadorMixin):
+    model = CodigoDescuento
+    form_class = FormularioDescuento
+    template_name = "eventos/formulario.html"
+    seccion = "descuentos"
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["organizacion"] = self.organizacion
+        return kwargs
+
+    def form_valid(self, form):
+        form.instance.organizacion = self.organizacion
+        form.save()
+        messages.success(self.request, f"Guardamos el código «{form.instance.codigo}».")
+        return redirect("descuentos", slug=self.organizacion.slug)
+
+
+class VistaNuevoDescuento(DescuentoFormMixin, CreateView):
+    extra_context = {"titulo_pagina": "Nuevo código de descuento"}
+
+    def get_initial(self):
+        ahora = timezone.localtime().replace(second=0, microsecond=0)
+        return {"valido_desde": ahora, "valido_hasta": ahora + timedelta(days=7), "usos_maximos": 50}
+
+
+class VistaEditarDescuento(DescuentoFormMixin, UpdateView):
+    extra_context = {"titulo_pagina": "Editar código de descuento"}

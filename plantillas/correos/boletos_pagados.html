@@ -1,7 +1,7 @@
 {% extends "correos/_base.html" %}
 {% block encabezado %}Tus boletos para {{ evento.titulo }}{% endblock encabezado %}
 {% block contenido %}
-  <p>Recibimos tu pago de <strong>${{ compra.total }}</strong>.</p>
+  <p>Recibimos tu pago de <strong>${{ compra.total }}</strong>.{% if compra.descuento %} Tu código <strong>{{ compra.codigo_descuento }}</strong> te ahorró ${{ compra.descuento }}.{% endif %}</p>
   <p>{{ evento.inicio|date:"l d \d\e F \d\e Y, H:i" }}<br>{{ evento.sede.nombre }}, {{ evento.sede.direccion }}</p>
   <p>Muestra el código en la entrada; cada uno sirve una sola vez:</p>
   <table style="border-collapse: collapse;">

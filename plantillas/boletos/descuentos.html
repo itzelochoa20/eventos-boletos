@@ -1,0 +1,33 @@
+<!-- plantillas/boletos/descuentos.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+
+{% block titulo %}Descuentos · {{ organizacion.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Códigos de descuento</h2>
+    <a href="{% url 'nuevo_descuento' organizacion.slug %}" class="btn btn-primary btn-sm">Nuevo código</a>
+  </div>
+  <div class="list-group">
+    {% for codigo in codigos %}
+      <a href="{% url 'editar_descuento' organizacion.slug codigo.pk %}" class="list-group-item list-group-item-action">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <span><code class="fs-6">{{ codigo.codigo }}</code> · {{ codigo.descripcion }}</span>
+          {% if not codigo.activo %}<span class="badge text-bg-secondary">Inactivo</span>
+          {% elif ahora < codigo.valido_desde %}<span class="badge text-bg-info">Todavía no empieza</span>
+          {% elif ahora >= codigo.valido_hasta %}<span class="badge text-bg-dark">Vencido</span>
+          {% elif codigo.usos >= codigo.usos_maximos %}<span class="badge text-bg-warning">Agotado</span>
+          {% else %}<span class="badge text-bg-success">Vigente</span>{% endif %}
+        </div>
+        <small class="text-body-secondary">
+          Usos: {{ codigo.usos }} de {{ codigo.usos_maximos }} ·
+          {{ codigo.valido_desde|date:"d/m/Y H:i" }} a {{ codigo.valido_hasta|date:"d/m/Y H:i" }} ·
+          Aplica a: {% for tipo in codigo.tipos.all %}{{ tipo.evento.titulo }} {{ tipo.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </small>
+      </a>
+    {% empty %}
+      <p class="text-body-secondary">Todavía no hay códigos.</p>
+    {% endfor %}
+  </div>
+  <p class="small text-body-secondary mt-3">Un uso cuenta mientras la compra está pagada o apartada; si el apartado vence, el uso se libera.</p>
+{% endblock organizacion %}

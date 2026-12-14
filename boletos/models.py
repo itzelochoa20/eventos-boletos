@@ -2,14 +2,16 @@
 import secrets
 import uuid
 from datetime import timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.urls import reverse
 from django.utils import timezone
 
 from eventos.models import Evento, TipoBoleto
+from organizaciones.models import Organizacion
 
 from .almacen import AlmacenPrivado
 
@@ -25,6 +27,71 @@ def generar_codigo():
 def ruta_credencial(compra, nombre):
     extension = nombre.rsplit(".", 1)[-1].lower()
     return f"credenciales/{compra.evento_id}/{compra.pk}.{extension}"
+
+
+class CodigoDescuento(models.Model):
+    """Módulo +2: descuento por porcentaje o monto fijo, con vigencia y usos máximos."""
+
+    class Tipo(models.TextChoices):
+        PORCENTAJE = "porcentaje", "Porcentaje"
+        MONTO = "monto", "Monto fijo por boleto"
+
+    organizacion = models.ForeignKey(
+        Organizacion, on_delete=models.CASCADE, related_name="codigos_descuento"
+    )
+    codigo = models.CharField(max_length=20, help_text="Letras, números y guiones. Ej. PREVENTA-UNI")
+    tipo = models.CharField(max_length=10, choices=Tipo.choices, default=Tipo.PORCENTAJE)
+    valor = models.DecimalField(
+        max_digits=8, decimal_places=2,
+        help_text="Porcentaje (1 a 100) o pesos que se descuentan a cada boleto.",
+    )
+    valido_desde = models.DateTimeField("válido desde")
+    valido_hasta = models.DateTimeField("válido hasta", db_index=True)
+    usos_maximos = models.PositiveIntegerField("usos máximos", help_text="Compras que pueden usarlo.")
+    tipos = models.ManyToManyField(
+        TipoBoleto, related_name="codigos_descuento", verbose_name="tipos de boleto a los que aplica"
+    )
+    activo = models.BooleanField(default=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado"]
+        verbose_name = "código de descuento"
+        verbose_name_plural = "códigos de descuento"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organizacion", "codigo"], name="codigo_unico_por_organizacion"
+            ),
+            models.CheckConstraint(condition=Q(valor__gt=0), name="descuento_positivo"),
+            models.CheckConstraint(
+                condition=~Q(tipo="porcentaje") | Q(valor__lte=100),
+                name="porcentaje_maximo_100",
+            ),
+            models.CheckConstraint(
+                condition=Q(valido_hasta__gt=F("valido_desde")), name="vigencia_valida"
+            ),
+            models.CheckConstraint(condition=Q(usos_maximos__gte=1), name="al_menos_un_uso"),
+        ]
+
+    def __str__(self):
+        return self.codigo
+
+    def descripcion(self):
+        if self.tipo == self.Tipo.PORCENTAJE:
+            return f"{self.valor.normalize():f}% de descuento"
+        return f"${self.valor} menos por boleto"
+
+    def descuento_para(self, precio):
+        """Cuánto se descuenta a un boleto de `precio`. Nunca más que el precio."""
+        if self.tipo == self.Tipo.PORCENTAJE:
+            descuento = (precio * self.valor / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        else:
+            descuento = self.valor
+        return min(descuento, precio)
+
+    def vigente(self, momento=None):
+        momento = momento or timezone.now()
+        return self.activo and self.valido_desde <= momento < self.valido_hasta
 
 
 class Compra(models.Model):
@@ -52,6 +119,10 @@ class Compra(models.Model):
     )
     metodo = models.CharField(max_length=10, choices=Metodo.choices)
     total = models.DecimalField(max_digits=10, decimal_places=2)
+    codigo_descuento = models.ForeignKey(
+        CodigoDescuento, on_delete=models.PROTECT, null=True, blank=True, related_name="compras"
+    )
+    descuento = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     apartado_hasta = models.DateTimeField(db_index=True)
     credencial = models.FileField(
         upload_to=ruta_credencial, storage=AlmacenPrivado(), blank=True
@@ -115,7 +186,8 @@ class Boleto(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     compra = models.ForeignKey(Compra, on_delete=models.CASCADE, related_name="boletos")
     tipo = models.ForeignKey(TipoBoleto, on_delete=models.PROTECT, related_name="boletos")
-    precio = models.DecimalField(max_digits=10, decimal_places=2)
+    precio = models.DecimalField(max_digits=10, decimal_places=2)  # ya con descuento
+    descuento = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     codigo = models.CharField(max_length=LARGO_CODIGO, unique=True, default=generar_codigo)
     titular = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="boletos"

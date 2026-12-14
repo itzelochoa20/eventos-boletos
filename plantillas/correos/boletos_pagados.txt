@@ -1,6 +1,6 @@
 {% autoescape off %}Hola:
 
-Recibimos tu pago de ${{ compra.total }} para {{ evento.titulo }}.
+Recibimos tu pago de ${{ compra.total }} para {{ evento.titulo }}.{% if compra.descuento %} Tu código {{ compra.codigo_descuento }} te ahorró ${{ compra.descuento }}.{% endif %}
 {{ evento.inicio|date:"l d \d\e F \d\e Y, H:i" }} · {{ evento.sede.nombre }}, {{ evento.sede.direccion }}
 
 Tus boletos (muestra el código en la entrada; cada uno sirve una sola vez):

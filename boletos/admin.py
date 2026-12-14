@@ -1,7 +1,7 @@
 # boletos/admin.py
 from django.contrib import admin, messages
 
-from .models import Boleto, Compra, EventoStripe
+from .models import Boleto, CodigoDescuento, Compra, EventoStripe
 
 
 class BoletoInline(admin.TabularInline):
@@ -19,12 +19,16 @@ class BoletoInline(admin.TabularInline):
 class CompraAdmin(admin.ModelAdmin):
     list_display = ["__str__", "usuario", "evento", "estado", "metodo", "total", "creada"]
     list_filter = ["estado", "metodo", "evento__organizacion", "creada"]
-    search_fields = ["usuario__email", "evento__titulo", "boletos__codigo", "stripe_sesion"]
+    search_fields = [
+        "usuario__email", "evento__titulo", "boletos__codigo", "stripe_sesion",
+        "codigo_descuento__codigo",
+    ]
     list_select_related = ["usuario", "evento"]
     date_hierarchy = "creada"
     readonly_fields = [
         "usuario", "evento", "metodo", "total", "estado", "apartado_hasta", "stripe_sesion",
         "stripe_pago", "url_pago", "url_ficha", "creada", "pagada_en", "credencial",
+        "codigo_descuento", "descuento",
     ]
     inlines = [BoletoInline]
     actions = ["cancelar_apartados"]
@@ -60,3 +64,18 @@ class EventoStripeAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(CodigoDescuento)
+class CodigoDescuentoAdmin(admin.ModelAdmin):
+    list_display = ["codigo", "organizacion", "tipo", "valor", "valido_hasta", "usos_maximos", "activo"]
+    list_filter = ["activo", "tipo", "organizacion"]
+    search_fields = ["codigo", "organizacion__nombre"]
+    list_select_related = ["organizacion"]
+    filter_horizontal = ["tipos"]
+    actions = ["desactivar"]
+
+    @admin.action(description="Desactivar los códigos elegidos")
+    def desactivar(self, request, queryset):
+        cambiados = queryset.update(activo=False)
+        self.message_user(request, f"Se desactivaron {cambiados} códigos.", messages.SUCCESS)
