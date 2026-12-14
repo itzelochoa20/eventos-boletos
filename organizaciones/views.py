@@ -9,6 +9,9 @@ from django.utils.text import slugify
 from django.views import View
 from django.views.generic import CreateView, FormView, ListView, TemplateView
 
+from boletos.panel import FormularioPeriodo, indicadores
+from eventos.models import Evento
+
 from .correos import enviar_aviso
 from .forms import FormularioInvitacion, FormularioOrganizacion, FormularioRol
 from .mixins import OrganizacionMixin, SoloDuenoMixin, SoloOrganizadorMixin
@@ -184,8 +187,31 @@ class VistaResolverOrganizacion(PermissionRequiredMixin, View):
 
 
 class VistaPanelOrganizacion(OrganizacionMixin, TemplateView):
+    """Organizadores: indicadores de ventas y asistencia. Personal de acceso: eventos de hoy."""
+
     template_name = "organizaciones/panel.html"
     seccion = "panel"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        hoy = timezone.localdate()
+        context["eventos_hoy"] = self.organizacion.eventos.filter(
+            estado__in=[Evento.Estado.PUBLICADO, Evento.Estado.ACCESO_ABIERTO],
+            inicio__date__lte=hoy, fin__date__gte=hoy,
+        ).order_by("inicio")
+        if not self.es_organizador:
+            return context
+        datos = self.request.GET if "desde" in self.request.GET else FormularioPeriodo.inicial()
+        form = FormularioPeriodo(datos, organizacion=self.organizacion)
+        context["form"] = form
+        if form.is_valid():
+            context.update(
+                indicadores(
+                    self.organizacion, form.cleaned_data["desde"], form.cleaned_data["hasta"],
+                    form.cleaned_data["evento"],
+                )
+            )
+        return context
 
 
 class VistaMiembros(SoloOrganizadorMixin, ListView):

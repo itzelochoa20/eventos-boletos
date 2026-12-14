@@ -4,12 +4,55 @@
 {% block titulo %}Cartelera{% endblock titulo %}
 
 {% block contenido %}
-  <h1 class="mb-4">Cartelera</h1>
+  <h1 class="mb-3">Cartelera</h1>
+  <form method="get" class="card card-body mb-4" role="search">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-lg-4">
+        <label for="id_q" class="form-label small mb-1">Buscar</label>
+        <input type="search" name="q" id="id_q" value="{{ form.q.value|default:'' }}" maxlength="80"
+               class="form-control" placeholder="Evento, sede, ciudad u organizador">
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="id_ciudad" class="form-label small mb-1">Ciudad</label>
+        <select name="ciudad" id="id_ciudad" class="form-select">
+          {% for valor, texto in form.fields.ciudad.choices %}
+            <option value="{{ valor }}" {% if form.ciudad.value == valor %}selected{% endif %}>{{ texto }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="id_desde" class="form-label small mb-1">Desde</label>
+        <input type="date" name="desde" id="id_desde" value="{{ form.desde.value|default:'' }}" class="form-control {% if form.desde.errors %}is-invalid{% endif %}">
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="id_hasta" class="form-label small mb-1">Hasta</label>
+        <input type="date" name="hasta" id="id_hasta" value="{{ form.hasta.value|default:'' }}" class="form-control {% if form.hasta.errors %}is-invalid{% endif %}">
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="id_precio_max" class="form-label small mb-1">Precio máximo</label>
+        <input type="number" name="precio_max" id="id_precio_max" min="0" step="1" value="{{ form.precio_max.value|default:'' }}" class="form-control {% if form.precio_max.errors %}is-invalid{% endif %}">
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <label for="id_orden" class="form-label small mb-1">Ordenar</label>
+        <select name="orden" id="id_orden" class="form-select">
+          {% for valor, texto in form.fields.orden.choices %}
+            <option value="{{ valor }}" {% if form.orden.value == valor %}selected{% endif %}>{{ texto }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto"><button class="btn btn-primary">Buscar</button></div>
+      {% if filtrando %}<div class="col-auto"><a href="{% url 'cartelera' %}" class="btn btn-outline-secondary">Quitar filtros</a></div>{% endif %}
+    </div>
+    {% if form.errors %}<div class="text-danger small mt-2">Revisa los filtros: {% for campo in form %}{% for error in campo.errors %}{{ campo.label }}: {{ error }} {% endfor %}{% endfor %}</div>{% endif %}
+  </form>
+
+  {% if filtrando %}<p class="text-body-secondary">{{ paginator.count }} evento{{ paginator.count|pluralize }} encontrado{{ paginator.count|pluralize }}.</p>{% endif %}
   <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
     {% for evento in eventos %}
       {% include "eventos/_tarjeta.html" %}
     {% empty %}
-      <p class="text-body-secondary">Todavía no hay eventos a la venta.</p>
+      <p class="text-body-secondary">{% if filtrando %}Ningún evento coincide con tu búsqueda.{% else %}Todavía no hay eventos a la venta.{% endif %}</p>
     {% endfor %}
   </div>
+  {% include "_paginacion.html" %}
 {% endblock contenido %}

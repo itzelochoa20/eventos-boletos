@@ -13,7 +13,7 @@ from django.utils import timezone
 from accesos.servicios import registrar_acceso
 from eventos.models import Asiento, Evento, generar_asientos
 
-from .models import Boleto, Compra, Transferencia
+from .models import Compra, Transferencia
 from .servicios import CompraRechazada, TransferenciaRechazada, apartar, transferir
 from .tests import DatosVenta, cuerpo_evento, firmar
 

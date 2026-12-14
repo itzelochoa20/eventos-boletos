@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     # Paquetes de terceros
     "crispy_forms",
     "crispy_bootstrap5",
@@ -107,9 +108,16 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {"default": env.dj_db_url("DATABASE_URL")}
 CACHES = {"default": env.dj_cache_url("CACHE_URL", default="locmem://")}
+# La cartelera usa el mismo Redis con su propio prefijo.
+CACHES["cartelera"] = {**CACHES["default"], "KEY_PREFIX": "cartelera"}
 
 if TESTING:
-    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    CACHES = {
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+        # Apagada para que una prueba no vea la cartelera de otra; las pruebas de la
+        # caché la encienden con override_settings.
+        "cartelera": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"},
+    }
 
 
 # Password validation

@@ -1,9 +1,7 @@
 # eventos/views.py
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Case, F, Min, When
 from django.shortcuts import get_object_or_404, redirect
-from django.utils import timezone
 from django.views import View
 from django.views.generic import (
     CreateView,
@@ -19,6 +17,7 @@ from boletos.servicios import boletos_de_la_persona, tipos_con_disponibles
 from organizaciones.mixins import OrganizacionMixin, SoloOrganizadorMixin
 from organizaciones.models import Organizacion
 
+from .cartelera import FormularioBusqueda, ciudades, eventos_de_la_cartelera
 from .forms import (
     FormularioAsientos,
     FormularioCambioEstado,
@@ -29,7 +28,6 @@ from .forms import (
 from .models import (
     Evento,
     Sede,
-    TipoBoleto,
     TransicionInvalida,
     cambiar_estado,
     generar_asientos,
@@ -44,36 +42,25 @@ ESTADOS_PUBLICOS = [
 ]
 
 
-def con_precio_desde(eventos):
-    """Agrega el precio más bajo vigente (con preventa si aún aplica) en una consulta."""
-    ahora = timezone.now()
-    return eventos.annotate(
-        precio_desde=Min(
-            Case(
-                When(
-                    tipos_boleto__fin_preventa__gt=ahora,
-                    then=F("tipos_boleto__precio_preventa"),
-                ),
-                default=F("tipos_boleto__precio"),
-            )
-        )
-    )
-
-
 # ---------- Páginas públicas ----------
 
 
 class VistaCartelera(ListView):
+    """Página pública más visitada: búsqueda con filtros combinables, en caché de Redis."""
+
     template_name = "eventos/cartelera.html"
     context_object_name = "eventos"
+    paginate_by = 9
 
     def get_queryset(self):
-        eventos = Evento.objects.filter(
-            estado__in=[Evento.Estado.PUBLICADO, Evento.Estado.ACCESO_ABIERTO],
-            fin__gt=timezone.now(),
-            organizacion__estado=Organizacion.Estado.APROBADA,
-        ).select_related("sede", "organizacion")
-        return con_precio_desde(eventos).order_by("inicio")
+        self.form = FormularioBusqueda(self.request.GET or None, ciudades=ciudades())
+        return eventos_de_la_cartelera(self.form.filtros())
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["form"] = self.form
+        context["filtrando"] = bool(self.form.filtros())
+        return context
 
 
 class VistaDetalleEvento(DetailView):

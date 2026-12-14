@@ -6,6 +6,10 @@
 {% block organizacion %}
   <h2 class="h5">Ventas</h2>
   <form method="get" class="row g-2 mb-3">
+    <div class="col-12 col-md">
+      <input type="search" name="q" value="{{ request.GET.q }}" class="form-control" aria-label="Buscar compra"
+             placeholder="Correo, código de boleto o de descuento">
+    </div>
     <div class="col-sm">
       <select name="evento" class="form-select" aria-label="Evento">
         <option value="">Todos los eventos</option>

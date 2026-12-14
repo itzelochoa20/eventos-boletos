@@ -29,7 +29,7 @@ class Sede(models.Model):
     )
     nombre = models.CharField(max_length=120)
     direccion = models.CharField("dirección", max_length=200)
-    ciudad = models.CharField(max_length=80)
+    ciudad = models.CharField(max_length=80, db_index=True)  # filtro de la cartelera
 
     class Meta:
         ordering = ["nombre"]
@@ -80,6 +80,8 @@ class Evento(models.Model):
                 name="evento_termina_despues_de_empezar",
             )
         ]
+        # La cartelera filtra por estado y fin, y ordena por inicio.
+        indexes = [models.Index(fields=["estado", "fin", "inicio"], name="evento_cartelera_idx")]
 
     def __str__(self):
         return self.titulo

@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -454,7 +454,7 @@ class PruebasPaginasPublicas(DatosEventos):
                 responsable=self.duena, estado=Evento.Estado.PUBLICADO,
             )
             TipoBoleto.objects.create(evento=evento, nombre="General", cupo=5, precio=100)
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):  # las ciudades del filtro y los eventos con su precio
             self.client.get(reverse("cartelera"))
 
     def test_detalle_publico(self):

@@ -8,7 +8,7 @@ import stripe
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count, Exists, OuterRef, Prefetch
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
@@ -202,6 +202,17 @@ class VistaVentas(SoloOrganizadorMixin, ListView):
             compras = compras.filter(evento__pk=evento) if _es_uuid(evento) else compras.none()
         if estado := self.request.GET.get("estado"):
             compras = compras.filter(estado=estado)
+        if q := self.request.GET.get("q", "").strip():
+            # Por correo, código de boleto (también uno anterior a una transferencia) o
+            # código de descuento. Se filtra con pk__in para que el JOIN con boletos no
+            # altere el conteo de boletos de cada compra.
+            coincidencias = Compra.objects.filter(
+                Q(usuario__email__icontains=q)
+                | Q(boletos__codigo=q.upper())
+                | Q(boletos__transferencias__codigo_anterior=q.upper())
+                | Q(codigo_descuento__codigo__iexact=q)
+            )
+            compras = compras.filter(pk__in=coincidencias.values("pk"))
         return compras
 
     def get_context_data(self, **kwargs):

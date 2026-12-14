@@ -132,7 +132,7 @@ class Compra(models.Model):
     url_pago = models.URLField(max_length=1000, blank=True)
     url_ficha = models.URLField(max_length=1000, blank=True)
     creada = models.DateTimeField(auto_now_add=True)
-    pagada_en = models.DateTimeField(null=True, blank=True)
+    pagada_en = models.DateTimeField(null=True, blank=True, db_index=True)  # panel por periodo
 
     class Meta:
         ordering = ["-creada"]
