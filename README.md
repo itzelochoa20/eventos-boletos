@@ -8,11 +8,9 @@ Sitio publicado: **https://eventos.23130018.fs2.jcarlos19.com**
 
 ## Equipo
 
-| Integrante | Parte del proyecto |
-|---|---|
-| _(nombre)_ | |
-| _(nombre)_ | |
-| _(nombre)_ | |
+- Sanjuana Itzel Ochoa Murillo
+- Alicia Ivanna Vaquera Salazar
+- Paola Wendole Diaz Lozano
 
 ## Funciones
 
