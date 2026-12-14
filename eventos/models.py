@@ -118,7 +118,10 @@ class Evento(models.Model):
         else:
             self.imagen.open()
             with Image.open(self.imagen) as original:
-                miniatura = ImageOps.fit(original.convert("RGB"), TAMANO_MINIATURA)
+                # Las fotos de celular guardan su giro en los datos EXIF en vez de girar
+                # los pixeles; exif_transpose los gira para que la miniatura salga derecha.
+                derecha = ImageOps.exif_transpose(original)
+                miniatura = ImageOps.fit(derecha.convert("RGB"), TAMANO_MINIATURA)
                 salida = BytesIO()
                 miniatura.save(salida, "JPEG", quality=85)
             nombre = f"{Path(self.imagen.name).stem}.jpg"

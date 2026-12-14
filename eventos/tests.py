@@ -148,6 +148,23 @@ class PruebasImagenes(DatosEventos):
         self.assertNotEqual(self.evento.miniatura.name, primera)
         self.assertIn("dos", self.evento.miniatura.name)
 
+    def test_la_miniatura_respeta_el_giro_de_la_foto_del_celular(self):
+        # Foto acostada: mitad izquierda roja, mitad derecha azul. El celular la tomó
+        # vertical y lo anota en EXIF (Orientation=6: girar 90° a la derecha).
+        foto = Image.new("RGB", (800, 400), "red")
+        foto.paste(Image.new("RGB", (400, 400), "blue"), (400, 0))
+        exif = Image.Exif()
+        exif[0x0112] = 6
+        archivo = io.BytesIO()
+        foto.save(archivo, "JPEG", exif=exif)
+        self.evento.imagen = SimpleUploadedFile("celular.jpg", archivo.getvalue(), "image/jpeg")
+        self.evento.save()
+        with Image.open(self.evento.miniatura.path) as miniatura:
+            arriba, abajo = miniatura.getpixel((10, 5)), miniatura.getpixel((10, 264))
+        # Ya derecha, el rojo queda arriba y el azul abajo; sin girarla, los dos serían rojos.
+        self.assertGreater(arriba[0], 200)
+        self.assertGreater(abajo[2], 200)
+
     def test_rechaza_archivo_que_no_es_imagen(self):
         self.client.force_login(self.organizador)
         falsa = SimpleUploadedFile("falsa.jpg", b"no es imagen", content_type="image/jpeg")
