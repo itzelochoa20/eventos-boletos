@@ -1,0 +1,11 @@
+{% autoescape off %}Hola:
+
+{{ transferencia.de.email }} te transfirió un boleto {{ boleto.tipo.nombre }}{% if boleto.asiento %} (asiento {{ boleto.asiento }}){% endif %} para {{ evento.titulo }}.
+{{ evento.inicio|date:"l d \d\e F \d\e Y, H:i" }} · {{ evento.sede.nombre }}, {{ evento.sede.direccion }}
+
+Tu código: {{ boleto.codigo }}
+Muéstralo en la entrada; sirve una sola vez. Lo ves también en Mis boletos: {{ url }}
+
+Saludos,
+El equipo de Taquilla
+{% endautoescape %}

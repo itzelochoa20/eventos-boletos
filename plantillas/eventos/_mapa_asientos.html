@@ -1,0 +1,25 @@
+<div class="mt-2">
+  <small class="text-body-secondary">{% if con_cantidad %}Elige tus asientos:{% else %}Asientos:{% endif %}
+    <span class="badge border text-body">libre</span> <span class="badge text-bg-secondary">ocupado</span></small>
+  <div class="table-responsive">
+    <table class="table table-sm table-borderless w-auto mb-0 mapa-asientos">
+      {% for fila, asientos in tipo.filas %}
+        <tr>
+          <th scope="row" class="pe-2 align-middle">{{ fila }}</th>
+          {% for asiento in asientos %}
+            <td class="p-1 text-center">
+              {% if asiento.ocupado %}
+                <span class="btn btn-sm btn-secondary disabled" title="Asiento {{ asiento }} ocupado">{{ asiento.numero }}</span>
+              {% elif con_cantidad %}
+                <input type="checkbox" class="btn-check" name="asientos" value="{{ asiento.pk }}" id="asiento-{{ asiento.pk }}" autocomplete="off" {% if asiento.elegido %}checked{% endif %}>
+                <label class="btn btn-sm btn-outline-primary" for="asiento-{{ asiento.pk }}" aria-label="Asiento {{ asiento }}">{{ asiento.numero }}</label>
+              {% else %}
+                <span class="btn btn-sm btn-outline-secondary disabled">{{ asiento.numero }}</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>

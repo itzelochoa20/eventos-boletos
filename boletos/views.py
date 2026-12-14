@@ -8,20 +8,21 @@ import stripe
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef, Prefetch
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
+from accesos.models import RegistroAcceso
 from eventos.views import VistaDetalleEvento
 from organizaciones.mixins import SoloOrganizadorMixin
 
-from .forms import FormularioCompra, FormularioDescuento
-from .models import CodigoDescuento, Compra, ocupa_cupo
+from .forms import FormularioCompra, FormularioDescuento, FormularioTransferencia
+from .models import Boleto, CodigoDescuento, Compra, Transferencia, ocupa_cupo
 from .servicios import (
     CompraRechazada,
     apartar,
@@ -29,8 +30,11 @@ from .servicios import (
     cliente_stripe,
     confirmar_sin_pago,
     crear_sesion_de_pago,
+    TransferenciaRechazada,
+    motivo_para_no_transferir,
     procesar_evento_de_stripe,
     tipos_con_disponibles,
+    transferir,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,6 +53,7 @@ class VistaComprar(LoginRequiredMixin, VistaDetalleEvento):
                 compra = apartar(
                     request.user, evento, form.cantidades(), form.cleaned_data["metodo"],
                     form.cleaned_data.get("credencial"), codigo=form.cleaned_data["codigo"],
+                    asientos=form.cleaned_data["asientos"],
                 )
                 if compra.total == 0:
                     confirmar_sin_pago(compra)
@@ -83,7 +88,7 @@ class VistaDetalleCompra(LoginRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["boletos"] = self.object.boletos.select_related("tipo")
+        context["boletos"] = self.object.boletos.select_related("tipo", "asiento", "titular")
         context["regreso"] = self.request.GET.get("pago")
         return context
 
@@ -103,6 +108,60 @@ class VistaCancelarCompra(LoginRequiredMixin, View):
         else:
             messages.error(request, "Esta compra ya no se puede cancelar.")
         return redirect(compra)
+
+
+class VistaMisBoletos(LoginRequiredMixin, ListView):
+    """Los boletos de los que soy titular (comprados o recibidos), con su historial."""
+
+    template_name = "boletos/mis_boletos.html"
+    context_object_name = "boletos"
+    paginate_by = 20
+
+    def get_queryset(self):
+        usado = RegistroAcceso.objects.filter(
+            boleto=OuterRef("pk"), resultado=RegistroAcceso.Resultado.ACEPTADO
+        )
+        return (
+            Boleto.objects.filter(titular=self.request.user, compra__estado=Compra.Estado.PAGADA)
+            .select_related("tipo__evento__sede", "asiento")
+            .prefetch_related(
+                Prefetch("transferencias", queryset=Transferencia.objects.select_related("de", "a"))
+            )
+            .annotate(usado=Exists(usado))
+            .order_by("tipo__evento__inicio", "tipo__nombre", "asiento__fila", "asiento__numero")
+        )
+
+
+class VistaTransferir(LoginRequiredMixin, FormView):
+    form_class = FormularioTransferencia
+    template_name = "boletos/transferir.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            # Solo el titular: para cualquier otra persona el boleto no existe.
+            self.boleto = get_object_or_404(
+                Boleto.objects.select_related("tipo__evento", "compra", "asiento"),
+                pk=kwargs["pk"], titular=request.user,
+            )
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["boleto"] = self.boleto
+        context["motivo"] = motivo_para_no_transferir(self.boleto)
+        return context
+
+    def form_valid(self, form):
+        try:
+            transferencia = transferir(self.boleto, self.request.user, form.cleaned_data["correo"])
+        except TransferenciaRechazada as error:
+            form.add_error("correo", str(error))
+            return self.form_invalid(form)
+        messages.success(
+            self.request,
+            f"Transferiste tu boleto a {transferencia.a.email}. Le enviamos su código nuevo.",
+        )
+        return redirect("mis_boletos")
 
 
 @csrf_exempt

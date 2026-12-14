@@ -5,20 +5,34 @@ from django.db.models import Case, F, Min, When
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views import View
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    DetailView,
+    FormView,
+    ListView,
+    UpdateView,
+)
 
 from boletos.forms import FormularioCompra
 from boletos.servicios import boletos_de_la_persona, tipos_con_disponibles
 from organizaciones.mixins import OrganizacionMixin, SoloOrganizadorMixin
 from organizaciones.models import Organizacion
 
-from .forms import FormularioCambioEstado, FormularioEvento, FormularioSede, FormularioTipoBoleto
+from .forms import (
+    FormularioAsientos,
+    FormularioCambioEstado,
+    FormularioEvento,
+    FormularioSede,
+    FormularioTipoBoleto,
+)
 from .models import (
     Evento,
     Sede,
     TipoBoleto,
     TransicionInvalida,
     cambiar_estado,
+    generar_asientos,
     transiciones_disponibles,
 )
 
@@ -244,6 +258,35 @@ class VistaEliminarTipo(EventoEditableMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, f"Eliminamos el boleto «{self.object.nombre}».")
         return super().form_valid(form)
+
+
+class VistaAsientos(EventoEditableMixin, FormView):
+    """Módulo +3: genera la tabla de asientos numerados de una zona (solo en borrador)."""
+
+    form_class = FormularioAsientos
+    template_name = "eventos/asientos.html"
+    estados_editables = [Evento.Estado.BORRADOR]  # publicado ya pudo vender asientos
+
+    def get_tipo(self):
+        return get_object_or_404(self.evento.tipos_boleto, pk=self.kwargs["pk"])
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["tipo"] = tipo = self.get_tipo()
+        filas = {}
+        for asiento in tipo.asientos.all():
+            filas.setdefault(asiento.fila, []).append(asiento)
+        context["filas"] = filas
+        return context
+
+    def form_valid(self, form):
+        tipo = self.get_tipo()
+        generar_asientos(tipo, form.cleaned_data["filas"], form.cleaned_data["por_fila"])
+        messages.success(
+            self.request,
+            f"La zona «{tipo.nombre}» ahora tiene {tipo.cupo} asientos numerados.",
+        )
+        return redirect(self.request.path)
 
 
 class VistaCambiarEstado(OrganizacionMixin, View):

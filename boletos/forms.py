@@ -37,10 +37,26 @@ class FormularioCompra(forms.Form):
         help_text="PDF, JPG o PNG de máximo 2 MB. Solo la ve el organizador.",
     )
 
+    asientos = forms.TypedMultipleChoiceField(coerce=int, required=False)
+
     def __init__(self, *args, tipos, **kwargs):
         super().__init__(*args, **kwargs)
         self.tipos = tipos
+        # Zonas numeradas: se eligen asientos en la tabla; los ocupados no son opción.
+        self.fields["asientos"].choices = [
+            (asiento.pk, str(asiento))
+            for tipo in tipos if getattr(tipo, "numerado", False)
+            for _, fila in tipo.filas
+            for asiento in fila
+            if not asiento.ocupado
+        ]
+        elegidos = set(self.data.getlist("asientos")) if self.is_bound else set()
         for tipo in tipos:
+            if getattr(tipo, "numerado", False):
+                for _, fila in tipo.filas:
+                    for asiento in fila:  # para no perder lo elegido si hay un error
+                        asiento.elegido = str(asiento.pk) in elegidos
+                continue
             self.fields[self.nombre_campo(tipo)] = forms.IntegerField(
                 label=tipo.nombre,
                 min_value=0,
@@ -75,17 +91,30 @@ class FormularioCompra(forms.Form):
         return archivo
 
     def cantidades(self):
+        """Boletos por tipo en las zonas sin numerar."""
         return {
-            tipo.pk: self.cleaned_data.get(self.nombre_campo(tipo)) or 0 for tipo in self.tipos
+            tipo.pk: self.cleaned_data.get(self.nombre_campo(tipo)) or 0
+            for tipo in self.tipos
+            if not getattr(tipo, "numerado", False)
         }
+
+    def tipos_elegidos(self):
+        elegidos = {pk for pk, n in self.cantidades().items() if n}
+        asientos = set(self.cleaned_data.get("asientos") or [])
+        for tipo in self.tipos:
+            if getattr(tipo, "numerado", False) and any(
+                asiento.pk in asientos for _, fila in tipo.filas for asiento in fila
+            ):
+                elegidos.add(tipo.pk)
+        return elegidos
 
     def clean(self):
         cleaned_data = super().clean()
-        cantidades = self.cantidades()
-        if not any(cantidades.values()):
+        elegidos = self.tipos_elegidos()
+        if not elegidos and "asientos" not in self.errors:
             raise forms.ValidationError("Elige al menos un boleto.")
         pide_credencial = any(
-            tipo.requiere_credencial and cantidades[tipo.pk] for tipo in self.tipos
+            tipo.requiere_credencial and tipo.pk in elegidos for tipo in self.tipos
         )
         if pide_credencial and not cleaned_data.get("credencial") and "credencial" not in self.errors:
             self.add_error(
@@ -150,3 +179,10 @@ class FormularioDescuento(forms.ModelForm):
         if usos == 0:
             self.add_error("usos_maximos", "Debe permitir al menos un uso.")
         return cleaned_data
+
+
+class FormularioTransferencia(forms.Form):
+    correo = forms.EmailField(
+        label="Correo de la persona que recibe el boleto",
+        help_text="Debe tener cuenta en Taquilla. Al transferir, tu código deja de servir.",
+    )

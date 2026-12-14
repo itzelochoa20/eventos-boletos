@@ -1,0 +1,40 @@
+<!-- plantillas/accesos/acceso.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+
+{% block titulo %}Acceso · {{ evento.titulo }}{% endblock titulo %}
+
+{% block organizacion %}
+  <p class="mb-1"><a href="{{ evento.url_organizacion }}">← {{ evento.titulo }}</a></p>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h4 mb-0">Control de acceso</h2>
+    <span class="fs-5">Entraron <strong>{{ entraron }}</strong> de {{ vendidos }}</span>
+  </div>
+  {% if not abierto %}
+    <div class="alert alert-secondary">El acceso no está abierto. El personal de acceso lo abre desde la página del evento el día del evento.</div>
+  {% endif %}
+  <form method="post" class="row g-2 mb-4" autocomplete="off">
+    {% csrf_token %}
+    <div class="col-sm">
+      <label for="id_codigo" class="visually-hidden">Código del boleto</label>
+      <input type="text" name="codigo" id="id_codigo" maxlength="40" required autofocus
+             class="form-control form-control-lg text-uppercase font-monospace" placeholder="Código del boleto">
+    </div>
+    <div class="col-sm-auto"><button class="btn btn-lg btn-primary w-100">Registrar</button></div>
+  </form>
+
+  <h3 class="h6">Últimas lecturas</h3>
+  <ul class="list-group">
+    {% for registro in registros %}
+      <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+        <span>
+          <code>{{ registro.codigo }}</code>
+          <span class="badge {% if registro.aceptado %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ registro.get_resultado_display }}</span>
+          <br><small>{{ registro.motivo }}</small>
+        </span>
+        <small class="text-body-secondary">{{ registro.fecha|time:"H:i:s" }} · {{ registro.registrado_por.email }}</small>
+      </li>
+    {% empty %}
+      <li class="list-group-item text-body-secondary">Todavía no se ha leído ningún código.</li>
+    {% endfor %}
+  </ul>
+{% endblock organizacion %}

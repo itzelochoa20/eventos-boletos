@@ -1,0 +1,28 @@
+<!-- plantillas/eventos/asientos.html -->
+{% extends "organizaciones/_base_organizacion.html" %}
+{% load crispy_forms_tags %}
+
+{% block titulo %}Asientos · {{ tipo.nombre }}{% endblock titulo %}
+
+{% block organizacion %}
+  <p class="mb-1"><a href="{{ evento.url_organizacion }}">← {{ evento.titulo }}</a></p>
+  <h2 class="h5">Asientos numerados de la zona «{{ tipo.nombre }}»</h2>
+  <p class="text-body-secondary">Quien compre esta zona elige su asiento en una tabla. El cupo de la zona queda igual al número de asientos.
+    {% if filas %}Volver a generar reemplaza la tabla actual.{% endif %}</p>
+  <form method="post" class="row g-2 align-items-end mb-4" style="max-width: 32rem">
+    {% csrf_token %}
+    <div class="col">{{ form.filas|as_crispy_field }}</div>
+    <div class="col">{{ form.por_fila|as_crispy_field }}</div>
+    <div class="col-auto mb-3"><button class="btn btn-primary">Generar</button></div>
+  </form>
+  {% if filas %}
+    <p><strong>{{ tipo.cupo }}</strong> asientos:</p>
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered text-center w-auto">
+        {% for fila, asientos in filas.items %}
+          <tr><th class="table-light">{{ fila }}</th>{% for asiento in asientos %}<td class="small">{{ asiento.numero }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </table>
+    </div>
+  {% endif %}
+{% endblock organizacion %}

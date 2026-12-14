@@ -2,7 +2,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import CambioEstadoEvento, Evento, Sede, TipoBoleto
+from .models import Asiento, CambioEstadoEvento, Evento, Sede, TipoBoleto
 
 
 class TipoBoletoInline(admin.TabularInline):
@@ -54,3 +54,11 @@ class CambioEstadoEventoAdmin(admin.ModelAdmin):
     list_filter = ["a"]
     search_fields = ["evento__titulo", "usuario__email", "comentario"]
     list_select_related = ["evento", "usuario"]
+
+
+@admin.register(Asiento)
+class AsientoAdmin(admin.ModelAdmin):
+    list_display = ["__str__", "tipo"]
+    list_filter = ["tipo__evento"]
+    search_fields = ["tipo__evento__titulo", "tipo__nombre"]
+    list_select_related = ["tipo__evento"]

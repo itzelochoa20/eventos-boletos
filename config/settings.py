@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "organizaciones",
     "eventos",
     "boletos",
+    "accesos",
     "paginas",
 ]
 

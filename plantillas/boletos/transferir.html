@@ -1,0 +1,25 @@
+<!-- plantillas/boletos/transferir.html -->
+{% extends "_base.html" %}
+{% load crispy_forms_tags %}
+
+{% block titulo %}Transferir boleto{% endblock titulo %}
+
+{% block contenido %}
+  <div class="row">
+    <div class="col-lg-6">
+      <p class="mb-1"><a href="{% url 'mis_boletos' %}">← Mis boletos</a></p>
+      <h1 class="h3">Transferir boleto</h1>
+      <p>{{ boleto.tipo.evento.titulo }} · {{ boleto.tipo.nombre }}{% if boleto.asiento %} · Asiento {{ boleto.asiento }}{% endif %}</p>
+      {% if motivo %}
+        <div class="alert alert-secondary">Este boleto ya no se puede transferir. {{ motivo }}</div>
+      {% else %}
+        <form method="post">
+          {% csrf_token %}
+          {{ form|crispy }}
+          <button type="submit" class="btn btn-primary">Transferir</button>
+          <a href="{% url 'mis_boletos' %}" class="btn btn-outline-secondary">Cancelar</a>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endblock contenido %}

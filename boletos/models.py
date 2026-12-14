@@ -10,7 +10,7 @@ from django.db.models import F, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from eventos.models import Evento, TipoBoleto
+from eventos.models import Asiento, Evento, TipoBoleto
 from organizaciones.models import Organizacion
 
 from .almacen import AlmacenPrivado
@@ -192,12 +192,41 @@ class Boleto(models.Model):
     titular = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="boletos"
     )
+    asiento = models.ForeignKey(
+        Asiento, on_delete=models.PROTECT, null=True, blank=True, related_name="boletos"
+    )
+    # Se marca al pagarse. Mientras está apartado, el asiento lo protege el bloqueo de
+    # la compra; ya pagado, la base de datos garantiza que no se venda dos veces.
+    asiento_vendido = models.BooleanField(default=False)
 
     class Meta:
-        ordering = ["tipo__nombre", "codigo"]
+        ordering = ["tipo__nombre", "asiento__fila", "asiento__numero", "codigo"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["asiento"],
+                condition=Q(asiento_vendido=True),
+                name="asiento_vendido_una_vez",
+            )
+        ]
 
     def __str__(self):
         return f"{self.codigo} · {self.tipo.nombre}"
+
+
+class Transferencia(models.Model):
+    """Módulo +3: historial de cambios de titular de un boleto."""
+
+    boleto = models.ForeignKey(Boleto, on_delete=models.CASCADE, related_name="transferencias")
+    de = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    a = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    codigo_anterior = models.CharField(max_length=LARGO_CODIGO)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["fecha"]
+
+    def __str__(self):
+        return f"{self.boleto} · {self.de} → {self.a}"
 
 
 class EventoStripe(models.Model):

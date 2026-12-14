@@ -7,7 +7,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.validators import MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image, ImageOps
@@ -296,3 +296,38 @@ def cambiar_estado(evento, nuevo, membresia, comentario=""):
         a=nuevo,
         comentario=comentario,
     )
+
+
+LETRAS_FILA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+class Asiento(models.Model):
+    """Módulo +3: un asiento numerado. La zona es el tipo de boleto (p. ej. VIP)."""
+
+    tipo = models.ForeignKey(TipoBoleto, on_delete=models.CASCADE, related_name="asientos")
+    fila = models.CharField(max_length=2)
+    numero = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ["fila", "numero"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tipo", "fila", "numero"], name="asiento_unico_en_zona"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.fila}{self.numero}"
+
+
+@transaction.atomic
+def generar_asientos(tipo, filas, por_fila):
+    """Reemplaza los asientos de la zona y ajusta el cupo al número de asientos."""
+    tipo.asientos.all().delete()
+    Asiento.objects.bulk_create(
+        Asiento(tipo=tipo, fila=LETRAS_FILA[f], numero=n)
+        for f in range(filas)
+        for n in range(1, por_fila + 1)
+    )
+    tipo.cupo = filas * por_fila
+    tipo.save(update_fields=["cupo"])

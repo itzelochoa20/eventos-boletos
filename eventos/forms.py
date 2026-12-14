@@ -1,7 +1,7 @@
 # eventos/forms.py
 from django import forms
 
-from .models import Evento, Sede, TipoBoleto
+from .models import LETRAS_FILA, Evento, Sede, TipoBoleto
 
 FORMATO_FECHA = "%Y-%m-%dT%H:%M"
 
@@ -67,6 +67,16 @@ class FormularioTipoBoleto(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.instance.evento = evento  # para que clean() del modelo conozca el evento
 
+    def clean_cupo(self):
+        cupo = self.cleaned_data["cupo"]
+        if self.instance.pk:
+            asientos = self.instance.asientos.count()
+            if asientos and cupo != asientos:
+                raise forms.ValidationError(
+                    f"Esta zona tiene {asientos} asientos numerados: el cupo debe ser {asientos}."
+                )
+        return cupo
+
     def clean_nombre(self):
         nombre = self.cleaned_data["nombre"]
         repetido = self.instance.evento.tipos_boleto.filter(nombre__iexact=nombre)
@@ -75,6 +85,13 @@ class FormularioTipoBoleto(forms.ModelForm):
         if repetido.exists():
             raise forms.ValidationError("Este evento ya tiene un tipo de boleto con ese nombre.")
         return nombre
+
+
+class FormularioAsientos(forms.Form):
+    filas = forms.IntegerField(
+        min_value=1, max_value=len(LETRAS_FILA), help_text="Se nombran A, B, C…"
+    )
+    por_fila = forms.IntegerField(label="Asientos por fila", min_value=1, max_value=40)
 
 
 class FormularioCambioEstado(forms.Form):

@@ -1,0 +1,1 @@
+Te transfirieron un boleto para {{ evento.titulo }}

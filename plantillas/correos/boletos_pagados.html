@@ -7,7 +7,7 @@
   <table style="border-collapse: collapse;">
     {% for boleto in boletos %}
       <tr>
-        <td style="padding: 6px 12px 6px 0;">{{ boleto.tipo.nombre }}</td>
+        <td style="padding: 6px 12px 6px 0;">{{ boleto.tipo.nombre }}{% if boleto.asiento %}, asiento {{ boleto.asiento }}{% endif %}</td>
         <td style="padding: 6px 0; font-family: monospace; font-size: 18px; letter-spacing: 2px;"><strong>{{ boleto.codigo }}</strong></td>
       </tr>
     {% endfor %}

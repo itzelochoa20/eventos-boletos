@@ -2,6 +2,7 @@
 from django.urls import path
 
 from .views import (
+    VistaAsientos,
     VistaCambiarEstado,
     VistaCartelera,
     VistaDetalleEvento,
@@ -49,6 +50,11 @@ urlpatterns = [
         "o/<slug:slug>/eventos/<uuid:evento>/boletos/<int:pk>/eliminar/",
         VistaEliminarTipo.as_view(),
         name="eliminar_tipo",
+    ),
+    path(
+        "o/<slug:slug>/eventos/<uuid:evento>/boletos/<int:pk>/asientos/",
+        VistaAsientos.as_view(),
+        name="asientos",
     ),
     path("o/<slug:slug>/sedes/", VistaSedes.as_view(), name="sedes"),
     path("o/<slug:slug>/sedes/nueva/", VistaNuevaSede.as_view(), name="nueva_sede"),

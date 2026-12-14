@@ -30,6 +30,9 @@
           {% if form.non_field_errors %}
             <div class="alert alert-danger">{% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
           {% endif %}
+          {% if form.asientos.errors %}
+            <div class="alert alert-danger">Uno de los asientos que elegiste ya no está disponible. Elige otro.</div>
+          {% endif %}
           {% include "eventos/_tipos.html" with con_cantidad=True %}
           {% if pide_credencial %}
             <div class="mb-3">

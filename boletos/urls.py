@@ -8,8 +8,10 @@ from .views import (
     VistaDescuentos,
     VistaDetalleCompra,
     VistaEditarDescuento,
+    VistaMisBoletos,
     VistaMisCompras,
     VistaNuevoDescuento,
+    VistaTransferir,
     VistaVentas,
     webhook_stripe,
 )
@@ -17,6 +19,8 @@ from .views import (
 urlpatterns = [
     path("eventos/<uuid:pk>/comprar/", VistaComprar.as_view(), name="comprar"),
     path("mis-compras/", VistaMisCompras.as_view(), name="mis_compras"),
+    path("mis-boletos/", VistaMisBoletos.as_view(), name="mis_boletos"),
+    path("boletos/<uuid:pk>/transferir/", VistaTransferir.as_view(), name="transferir"),
     path("compras/<uuid:pk>/", VistaDetalleCompra.as_view(), name="detalle_compra"),
     path("compras/<uuid:pk>/cancelar/", VistaCancelarCompra.as_view(), name="cancelar_compra"),
     path("stripe/webhook/", webhook_stripe, name="webhook_stripe"),

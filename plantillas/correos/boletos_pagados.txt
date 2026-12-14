@@ -4,7 +4,7 @@ Recibimos tu pago de ${{ compra.total }} para {{ evento.titulo }}.{% if compra.d
 {{ evento.inicio|date:"l d \d\e F \d\e Y, H:i" }} · {{ evento.sede.nombre }}, {{ evento.sede.direccion }}
 
 Tus boletos (muestra el código en la entrada; cada uno sirve una sola vez):
-{% for boleto in boletos %}- {{ boleto.tipo.nombre }}: {{ boleto.codigo }}
+{% for boleto in boletos %}- {{ boleto.tipo.nombre }}{% if boleto.asiento %}, asiento {{ boleto.asiento }}{% endif %}: {{ boleto.codigo }}
 {% endfor %}
 Puedes verlos también aquí: {{ url }}
 

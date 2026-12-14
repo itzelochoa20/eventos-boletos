@@ -41,8 +41,12 @@
           <tbody>
             {% for boleto in boletos %}
               <tr>
-                <td>{{ boleto.tipo.nombre }}</td>
-                <td>{% if compra.estado == "pagada" %}<code class="fs-5">{{ boleto.codigo }}</code>{% else %}<span class="text-body-secondary">Al pagar</span>{% endif %}</td>
+                <td>{{ boleto.tipo.nombre }}{% if boleto.asiento %}<br><small>Asiento <strong>{{ boleto.asiento }}</strong></small>{% endif %}</td>
+                <td>
+                  {% if compra.estado != "pagada" %}<span class="text-body-secondary">Al pagar</span>
+                  {% elif boleto.titular_id != compra.usuario_id %}<span class="text-body-secondary">Transferido a {{ boleto.titular.email }}</span>
+                  {% else %}<code class="fs-5">{{ boleto.codigo }}</code>{% endif %}
+                </td>
                 <td class="text-end">{% if boleto.descuento %}<s class="text-body-secondary small">${{ boleto.precio|add:boleto.descuento }}</s> {% endif %}${{ boleto.precio }}</td>
               </tr>
             {% endfor %}

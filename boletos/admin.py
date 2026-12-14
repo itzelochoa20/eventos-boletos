@@ -1,14 +1,14 @@
 # boletos/admin.py
 from django.contrib import admin, messages
 
-from .models import Boleto, CodigoDescuento, Compra, EventoStripe
+from .models import Boleto, CodigoDescuento, Compra, EventoStripe, Transferencia
 
 
 class BoletoInline(admin.TabularInline):
     model = Boleto
     extra = 0
     can_delete = False
-    fields = ["codigo", "tipo", "precio", "titular"]
+    fields = ["codigo", "tipo", "asiento", "precio", "titular"]
     readonly_fields = fields
 
     def has_add_permission(self, request, obj=None):
@@ -47,13 +47,27 @@ class CompraAdmin(admin.ModelAdmin):
         return False  # las compras solo se crean desde el sitio, con sus reglas
 
 
+class TransferenciaInline(admin.TabularInline):
+    model = Transferencia
+    extra = 0
+    can_delete = False
+    fields = ["fecha", "de", "a", "codigo_anterior"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Boleto)
 class BoletoAdmin(admin.ModelAdmin):
-    list_display = ["codigo", "tipo", "titular", "compra"]
+    list_display = ["codigo", "tipo", "asiento", "titular", "compra"]
     list_filter = ["compra__estado", "tipo__evento"]
-    search_fields = ["codigo", "titular__email"]
-    list_select_related = ["tipo__evento", "titular", "compra__evento"]
-    readonly_fields = ["codigo", "compra", "tipo", "precio", "titular"]
+    search_fields = ["codigo", "titular__email", "transferencias__codigo_anterior"]
+    list_select_related = ["tipo__evento", "titular", "compra__evento", "asiento"]
+    readonly_fields = [
+        "codigo", "compra", "tipo", "asiento", "asiento_vendido", "precio", "descuento", "titular",
+    ]
+    inlines = [TransferenciaInline]
 
 
 @admin.register(EventoStripe)

@@ -1,0 +1,9 @@
+{% extends "correos/_base.html" %}
+{% block encabezado %}Te transfirieron un boleto{% endblock encabezado %}
+{% block contenido %}
+  <p><strong>{{ transferencia.de.email }}</strong> te transfirió un boleto <strong>{{ boleto.tipo.nombre }}</strong>{% if boleto.asiento %} (asiento {{ boleto.asiento }}){% endif %} para <strong>{{ evento.titulo }}</strong>.</p>
+  <p>{{ evento.inicio|date:"l d \d\e F \d\e Y, H:i" }}<br>{{ evento.sede.nombre }}, {{ evento.sede.direccion }}</p>
+  <p>Tu código (sirve una sola vez):</p>
+  <p style="font-family: monospace; font-size: 22px; letter-spacing: 3px;"><strong>{{ boleto.codigo }}</strong></p>
+  {% include "correos/_boton.html" with texto="Ver mis boletos" %}
+{% endblock contenido %}

@@ -19,7 +19,7 @@
               <strong>${{ tipo.precio }}</strong>
             {% endif %}
           </span>
-          {% if con_cantidad and tipo.disponibles %}
+          {% if con_cantidad and tipo.disponibles and not tipo.numerado %}
             <input type="number" name="{{ tipo.campo.html_name }}" id="{{ tipo.campo.id_for_label }}"
                    value="{{ tipo.campo.value|default:0 }}" min="0" max="{{ maximo }}"
                    class="form-control {% if tipo.campo.errors %}is-invalid{% endif %}" style="width: 5rem"
@@ -28,6 +28,9 @@
         </span>
       </div>
       {% for error in tipo.campo.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      {% if tipo.numerado %}
+        {% include "eventos/_mapa_asientos.html" %}
+      {% endif %}
     </li>
   {% endfor %}
 </ul>

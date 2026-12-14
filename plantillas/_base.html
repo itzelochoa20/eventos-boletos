@@ -28,6 +28,7 @@
         <ul class="navbar-nav me-auto">
           <li class="nav-item"><a class="nav-link" href="{% url 'cartelera' %}">Cartelera</a></li>
           {% if user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'mis_boletos' %}">Mis boletos</a></li>
             <li class="nav-item"><a class="nav-link" href="{% url 'mis_compras' %}">Mis compras</a></li>
             <li class="nav-item"><a class="nav-link" href="{% url 'mis_organizaciones' %}">Mis organizaciones</a></li>
           {% endif %}

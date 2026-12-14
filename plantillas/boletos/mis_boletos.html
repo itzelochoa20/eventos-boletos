@@ -1,0 +1,40 @@
+<!-- plantillas/boletos/mis_boletos.html -->
+{% extends "_base.html" %}
+
+{% block titulo %}Mis boletos{% endblock titulo %}
+
+{% block contenido %}
+  <h1 class="mb-4">Mis boletos</h1>
+  <div class="row row-cols-1 row-cols-md-2 g-3">
+    {% for boleto in boletos %}
+      {% with evento=boleto.tipo.evento %}
+        <div class="col">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <div class="d-flex justify-content-between gap-2">
+                <h2 class="h5 card-title mb-1"><a href="{{ evento.get_absolute_url }}" class="text-body">{{ evento.titulo }}</a></h2>
+                {% if boleto.usado %}<span class="badge text-bg-dark align-self-start">Ya entró</span>{% endif %}
+              </div>
+              <p class="small text-body-secondary mb-2">{{ evento.inicio|date:"d/m/Y H:i" }} · {{ evento.sede.nombre }}</p>
+              <p class="mb-1">{{ boleto.tipo.nombre }}{% if boleto.asiento %} · Asiento <strong>{{ boleto.asiento }}</strong>{% endif %}</p>
+              <p class="mb-2">Código: <code class="fs-4">{{ boleto.codigo }}</code></p>
+              {% for t in boleto.transferencias.all %}
+                <p class="small text-body-secondary mb-0">
+                  {{ t.fecha|date:"d/m/Y H:i" }}: {{ t.de.email }} → {{ t.a.email }}
+                </p>
+              {% endfor %}
+            </div>
+            {% if not boleto.usado and evento.estado != "finalizado" and evento.estado != "cancelado" %}
+              <div class="card-footer bg-transparent">
+                <a href="{% url 'transferir' boleto.pk %}" class="btn btn-sm btn-outline-primary">Transferir</a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endwith %}
+    {% empty %}
+      <p class="text-body-secondary">Todavía no tienes boletos pagados. <a href="{% url 'cartelera' %}">Ve la cartelera</a>.</p>
+    {% endfor %}
+  </div>
+  {% include "_paginacion.html" %}
+{% endblock contenido %}
