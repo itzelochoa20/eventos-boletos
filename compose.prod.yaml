@@ -8,9 +8,12 @@ services:
     env_file: .env
     volumes:
       - media:/code/media
+      - privado:/code/privado
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
   media:
     image: nginx:1.29-alpine
@@ -21,6 +24,11 @@ services:
     restart: unless-stopped
   redis:
     image: redis:8
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
     restart: unless-stopped
   db:
     image: postgres:18
@@ -28,8 +36,17 @@ services:
       - postgres_data:/var/lib/postgresql
     environment:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    healthcheck:
+      # Django no arranca hasta que PostgreSQL acepta conexiones.
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: unless-stopped
 
 volumes:
   postgres_data:
   media:
+  # Solo lo lee Django: el contenedor media no lo monta, así que nunca se publica.
+  privado:

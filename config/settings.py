@@ -35,6 +35,10 @@ SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=False)
 SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
 SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", default=False)
 CSRF_COOKIE_SECURE = env.bool("CSRF_COOKIE_SECURE", default=False)
+# El sitio es un subdominio del dominio del curso: no nos toca obligar a HTTPS a los
+# demás subdominios (W005) ni pedir que el dominio entre a la lista de precarga de
+# los navegadores (W021). Las dejamos apagadas a propósito y silenciamos su aviso.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
 
 # Application definition

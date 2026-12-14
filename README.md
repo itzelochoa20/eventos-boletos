@@ -1,178 +1,211 @@
-# Proyecto base
+# Taquilla: eventos y boletos
 
-Punto de partida para el proyecto final de Desarrollo Web Full Stack II. Ya tiene resuelto lo que construiste en la Librería y que todos los proyectos necesitan, para que dediques la semana a las funciones de tu tema:
+Proyecto final de Desarrollo Web Full Stack II (tema 9, "Eventos y boletos"), con los módulos **+2 (códigos de descuento)** y **+3 (asientos numerados y transferencia de boletos)**.
 
-- Django 5.2 con PostgreSQL y Redis en Docker Compose.
-- Usuario personalizado (`cuentas.UsuarioPersonalizado`) desde la primera migración.
-- django-allauth: registro e ingreso con correo, confirmación obligatoria, cambio y reinicio de contraseña, límite de intentos y, opcionalmente, GitHub y Google.
-- Correos propios en texto y HTML; servicio de correo configurable desde el `.env`.
-- Bootstrap 5 y crispy-forms, con la barra de navegación, los mensajes y las páginas 403, 404 y 500.
-- Configuración con environs: ningún secreto en el código.
-- Barra de depuración en desarrollo y caché con Redis.
-- Producción: `Dockerfile.prod` (Gunicorn, WhiteNoise, usuario sin privilegios), `compose.prod.yaml` y ajustes de HTTPS.
-- 17 pruebas que pasan, ejecutadas en GitHub Actions con cada `git push`.
+Organizaciones que publican eventos con sus sedes y tipos de boleto; el público compra con tarjeta u OXXO por Stripe, recibe sus boletos con un código único y los presenta en la puerta, donde el personal de acceso los valida una sola vez.
 
-## Primeros pasos
+Sitio publicado: **https://eventos.23130018.fs2.jcarlos19.com**
 
-1. Descarga `proyecto-base.tgz` de la plataforma, descomprímelo (funciona igual en Linux, macOS y en la terminal de Windows) y cámbiale el nombre a la carpeta. Antes de modificar nada, haz el primer commit con el proyecto base tal como viene:
+## Equipo
 
-   ```
-   $ tar -xzf proyecto-base.tgz
-   $ mv proyecto-base mi-proyecto
-   $ cd mi-proyecto
-   $ git init
-   $ git add .
-   $ git commit -m "Proyecto base"
-   ```
+| Integrante | Parte del proyecto |
+|---|---|
+| _(nombre)_ | |
+| _(nombre)_ | |
+| _(nombre)_ | |
 
-   En GitHub crea un repositorio **privado** y vacío (sin README ni `.gitignore`) y súbelo:
+## Funciones
 
-   ```
-   $ git remote add origin https://github.com/tu-usuario/mi-proyecto.git
-   $ git branch -M main
-   $ git push -u origin main
-   ```
+**Público**
+- Cartelera con búsqueda sin acentos (título, descripción, sede, ciudad u organizador), filtros combinables por ciudad, fechas y precio máximo, orden por fecha o precio y paginación que conserva los filtros.
+- Compra con tarjeta u OXXO (Stripe Checkout). Los lugares se apartan 10 minutos con tarjeta y lo que dura la ficha con OXXO; si el pago no llega, el lugar se libera solo.
+- Máximo 6 boletos por persona y evento. Los boletos de estudiante piden una credencial (PDF, JPG o PNG) que solo ve la organización.
+- Códigos de descuento por porcentaje o monto fijo, con vigencia, usos máximos y tipos de boleto a los que aplican.
+- Elección de asiento en un mapa para las zonas numeradas.
+- "Mis compras" y "Mis boletos"; transferencia de un boleto a otra cuenta, que cambia el código para que el anterior deje de servir.
 
-   Un solo repositorio por equipo. En **Settings → Collaborators**, agrega a tus compañeros y al profesor.
-2. Cambia el nombre del sitio: busca `Mi proyecto` en todo el proyecto (en VS Code, Ctrl + Shift + F) y reemplázalo por el nombre de tu aplicación.
-3. Crea tu `.env` y genera una clave secreta:
+**Organizaciones** (con aprobación de la plataforma)
+- Miembros con rol de organizador o de personal de acceso, por invitación.
+- Sedes, eventos con imagen y flujo de estados (borrador → publicado → acceso abierto → finalizado, o cancelado), tipos de boleto con preventa y zonas con asientos.
+- Panel por periodo: ingresos, boletos, compras, descuentos, reembolsos, ventas por día y por tipo de boleto, y asistencia real (pagados contra los que entraron).
+- Lista de ventas con filtros y búsqueda por correo, código de boleto o código de descuento.
+- Control de acceso en la puerta: cada código se acepta una sola vez y cada intento queda registrado con su motivo.
 
-   ```
-   $ cp .env.ejemplo .env
-   $ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
-   ```
+## Decisiones técnicas
 
-   Pega la clave en `SECRET_KEY`. Si tu Librería sigue corriendo en el puerto 8000, detenla con `docker compose down` o cambia `PUERTO` en el `.env`.
-4. Arranca, crea las tablas y el superusuario, y corre las pruebas:
+- **Sin sobreventa:** la compra bloquea los tipos de boleto, el código de descuento y los asientos con `select_for_update` dentro de una transacción. Hay pruebas con hilos que compran a la vez el último lugar.
+- **Apartados que vencen solos:** un lugar cuenta contra el cupo si está pagado o si su apartado sigue vigente (`ocupa_cupo`), así que no hace falta una tarea programada para liberarlo. Si un pago llega tarde y ya no hay lugar, se reembolsa automáticamente.
+- **Webhook de Stripe idempotente:** verifica la firma y guarda el id de cada evento; si Stripe lo reenvía, no se procesa dos veces.
+- **Archivos privados:** las credenciales se guardan fuera de `MEDIA_ROOT`, en un volumen que el contenedor de archivos públicos no monta, y solo se descargan desde una vista con permisos.
+- **Caché de la cartelera en Redis:** cada búsqueda se guarda con una clave versionada; las señales de eventos, tipos de boleto, sedes, organizaciones y cambios de estado suben la versión. La duración termina en el siguiente cambio por tiempo (fin de una preventa o de un evento), con un máximo de 10 minutos.
+- **Sin N+1:** las páginas con listas usan `select_related`, `prefetch_related`, `annotate` y `Exists`, y las pruebas lo vigilan con `assertNumQueries`. Índices en los campos que se filtran: `Evento(estado, fin, inicio)`, `Compra(evento, estado)`, `Compra.pagada_en`, `Sede.ciudad` y `RegistroAcceso(evento, resultado)`.
 
-   ```
-   $ docker compose up -d --build
-   $ docker compose exec web python manage.py migrate
-   $ docker compose exec web python manage.py createsuperuser
-   $ docker compose exec web python manage.py test
-   ```
+## Modelo de datos
 
-5. Abre http://127.0.0.1:8000/. Los correos (confirmación, reinicio) aparecen en `docker compose logs web` hasta que configures el servicio de correo.
+```mermaid
+erDiagram
+    Usuario ||--o{ Membresia : "pertenece"
+    Organizacion ||--o{ Membresia : "tiene"
+    Organizacion ||--o{ Invitacion : "envía"
+    Organizacion ||--o{ Sede : "tiene"
+    Organizacion ||--o{ Evento : "organiza"
+    Organizacion ||--o{ CodigoDescuento : "ofrece"
+    Sede ||--o{ Evento : "aloja"
+    Evento ||--o{ TipoBoleto : "vende"
+    Evento ||--o{ CambioEstadoEvento : "historial"
+    TipoBoleto ||--o{ Asiento : "zona numerada"
+    CodigoDescuento }o--o{ TipoBoleto : "aplica a"
+    Usuario ||--o{ Compra : "hace"
+    Evento ||--o{ Compra : "recibe"
+    CodigoDescuento |o--o{ Compra : "se usa en"
+    Compra ||--|{ Boleto : "incluye"
+    TipoBoleto ||--o{ Boleto : "de tipo"
+    Asiento |o--o{ Boleto : "ocupa"
+    Usuario ||--o{ Boleto : "titular"
+    Boleto ||--o{ Transferencia : "pasa de mano"
+    Evento ||--o{ RegistroAcceso : "en la puerta"
+    Boleto |o--o{ RegistroAcceso : "se presenta"
 
-### Pruebas automáticas
+    Organizacion {
+        string nombre
+        slug slug
+        string estado "pendiente, aprobada, rechazada"
+    }
+    Membresia {
+        string rol "organizador, acceso"
+    }
+    Evento {
+        uuid id
+        string titulo
+        datetime inicio
+        datetime fin
+        string estado "borrador, publicado, acceso, finalizado, cancelado"
+        image imagen
+    }
+    TipoBoleto {
+        string nombre
+        int cupo
+        decimal precio
+        decimal precio_preventa
+        datetime fin_preventa
+        bool requiere_credencial
+    }
+    Asiento {
+        string fila
+        int numero
+    }
+    CodigoDescuento {
+        string codigo
+        string tipo "porcentaje, monto"
+        decimal valor
+        datetime valido_desde
+        datetime valido_hasta
+        int usos_maximos
+    }
+    Compra {
+        uuid id
+        string estado "apartada, ficha, pagada, cancelada, reembolsada"
+        string metodo "tarjeta, oxxo"
+        decimal total
+        decimal descuento
+        datetime apartado_hasta
+        file credencial "privada"
+        string stripe_sesion
+    }
+    Boleto {
+        uuid id
+        string codigo "único"
+        decimal precio
+        bool asiento_vendido
+    }
+    Transferencia {
+        string codigo_anterior
+        datetime fecha
+    }
+    RegistroAcceso {
+        string codigo
+        string resultado "aceptado o motivo de rechazo"
+        datetime fecha
+    }
+```
 
-Cada `git push` ejecuta en GitHub Actions lo mismo que hará el profesor: crea el `.env` a partir de `.env.ejemplo`, construye con Docker Compose, aplica las migraciones, revisa que no falten migraciones y corre las pruebas. El resultado aparece como una palomita verde (o una cruz roja) junto al último commit, y el detalle en la pestaña **Actions** de tu repositorio. Si sale en rojo, abre el paso que falló para ver el error.
+`EventoStripe` (los ids de los eventos del webhook ya procesados) no tiene relaciones y no aparece en el diagrama.
 
-Por eso, toda variable nueva que necesite tu proyecto debe estar en `.env.ejemplo`, con un valor que sirva para desarrollo.
-
-Para un paquete nuevo: instálalo en un entorno virtual, actualiza `requirements.txt` con `pip freeze` y reconstruye con `docker compose up -d --build`, como en el tema 3.5.
-
-## Tu primera app
+## En tu computadora
 
 ```
-$ docker compose exec web python manage.py startapp citas
+cp .env.ejemplo .env
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # pégala en SECRET_KEY
+docker compose up -d --build
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py crear_grupos
+docker compose exec web python manage.py createsuperuser
+docker compose exec web python manage.py test
 ```
 
-1. Agrega `"citas"` a `INSTALLED_APPS`, en "Apps locales".
-2. Crea `citas/urls.py` e inclúyelo en `config/urls.py`, antes de la línea de `paginas.urls`:
+El sitio queda en http://127.0.0.1:8000/ (o el puerto de `PUERTO`). Los correos aparecen en `docker compose logs web`.
 
-   ```python
-   path("citas/", include("citas.urls")),
+Para pagar con Stripe en modo de prueba, pon tu `STRIPE_SECRET_KEY` (`sk_test_...`) en el `.env` y copia el secreto del webhook que imprime:
+
+```
+docker compose run --rm stripe listen --print-secret
+```
+
+en `STRIPE_WEBHOOK_SECRET`. El servicio `stripe` de Compose reenvía los eventos a `/stripe/webhook/`.
+
+## Publicar en el servidor
+
+Sigue el tema 4.11 con estos datos. En la carpeta `despliegue/` están los archivos de Nginx y el script de respaldo.
+
+1. **DNS:** en la zona `23130018.fs2.jcarlos19.com`, el registro `eventos IN A <ip-del-servidor>`; aumenta el serial, `named-checkzone` y `systemctl reload named`.
+2. **Código:** `/srv/eventos`, sincronizado por SFTP. En el `ignore` del `sftp.json` van `.venv`, `.git`, `.env`, `media`, `privado` y `staticfiles`.
+3. **`.env` del servidor** (`chmod 600 .env`), con claves nuevas:
+
+   ```
+   COMPOSE_FILE=compose.prod.yaml
+   DEBUG=False
+   SECRET_KEY=...
+   ALLOWED_HOSTS=eventos.23130018.fs2.jcarlos19.com
+   CSRF_TRUSTED_ORIGINS=https://eventos.23130018.fs2.jcarlos19.com
+   URL_SITIO=https://eventos.23130018.fs2.jcarlos19.com
+   POSTGRES_PASSWORD=...
+   DATABASE_URL=postgres://postgres:...@db:5432/postgres
+   CACHE_URL=redis://redis:6379/0
+   ALLAUTH_TRUSTED_PROXY_COUNT=1
+   ADMIN_URL=...
+   ADMINS=...
+   EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+   EMAIL_HOST=...
+   EMAIL_HOST_USER=...
+   EMAIL_HOST_PASSWORD='...'
+   DEFAULT_FROM_EMAIL="Taquilla <no-responder@23130018.fs2.jcarlos19.com>"
+   STRIPE_SECRET_KEY=sk_test_...
+   STRIPE_WEBHOOK_SECRET=
    ```
 
-3. Las plantillas van en `plantillas/citas/` y extienden `_base.html`. Los enlaces del menú van en `plantillas/_base.html`, en la lista marcada.
-4. Registra tus modelos en `citas/admin.py`.
+4. **Arranque:** `docker compose up -d --build`, `migrate`, `crear_grupos` y `createsuperuser`. Django espera a que PostgreSQL y Redis pasen su healthcheck; `docker compose ps` debe mostrar `db` y `redis` como `healthy`.
+5. **Nginx:** copia `despliegue/00-rechazar.conf` (si no lo tienes ya) y `despliegue/eventos.conf` a `/etc/nginx/conf.d/`, `sudo nginx -t`, `sudo systemctl reload nginx` y `sudo certbot --nginx -d eventos.23130018.fs2.jcarlos19.com`.
+6. **HTTPS:** agrega al `.env` `SECURE_SSL_REDIRECT=True`, `SECURE_HSTS_SECONDS=3600`, `SESSION_COOKIE_SECURE=True` y `CSRF_COOKIE_SECURE=True`; `docker compose up -d` y `docker compose exec web python manage.py check --deploy` debe decir "no issues (2 silenced)". Las dos silenciadas son W005 y W021: el sitio es un subdominio del dominio del curso y no nos toca decidir por los demás.
+7. **Stripe:** en el panel (modo de prueba), Desarrolladores → Webhooks, un destino con la URL `https://eventos.23130018.fs2.jcarlos19.com/stripe/webhook/` y los eventos `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` y `checkout.session.expired`. Su secreto `whsec_...` va en `STRIPE_WEBHOOK_SECRET`; luego `docker compose up -d`.
+8. **Correo:** `docker compose exec web python manage.py sendtestemail --admins` comprueba el envío y que los errores llegarán a `ADMINS`.
+9. **Respaldo diario:**
 
-### Permisos y su prueba
-
-Ocultar un botón no protege nada. Protege cada vista con un permiso (o con `UserPassesTestMixin` para reglas como "solo el dueño") y pruébalo:
-
-```python
-# citas/views.py
-from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.views.generic import CreateView
-
-from .models import Servicio
-
-
-class VistaNuevoServicio(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
-    model = Servicio
-    fields = ["nombre", "duracion", "precio"]
-    permission_required = "citas.add_servicio"
-```
-
-```python
-# citas/tests.py
-from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group, Permission
-from django.test import TestCase
-from django.urls import reverse
-
-
-class PruebasPermisos(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        Usuario = get_user_model()
-        cls.cliente = Usuario.objects.create_user(
-            username="cliente", email="cliente@ejemplo.mx", password="Clave-segura-2026"
-        )
-        cls.personal = Usuario.objects.create_user(
-            username="personal", email="personal@ejemplo.mx", password="Clave-segura-2026"
-        )
-        grupo = Group.objects.create(name="Personal")
-        grupo.permissions.add(Permission.objects.get(codename="add_servicio"))
-        cls.personal.groups.add(grupo)
-
-    def test_cliente_no_agrega_servicios(self):
-        self.client.force_login(self.cliente)
-        respuesta = self.client.get(reverse("nuevo_servicio"))
-        self.assertEqual(respuesta.status_code, 403)
-
-    def test_personal_agrega_servicios(self):
-        self.client.force_login(self.personal)
-        respuesta = self.client.get(reverse("nuevo_servicio"))
-        self.assertEqual(respuesta.status_code, 200)
-```
-
-Los grupos de tu proyecto créalos en el sitio de administración, tanto en tu computadora como en el servidor.
-
-### Imágenes y archivos
-
-`MEDIA_URL`, `MEDIA_ROOT` y Pillow ya están configurados. Agrega el `ImageField` o `FileField` a tu modelo, con `upload_to` y un validador de tamaño, y usa `enctype="multipart/form-data"` en el formulario (tema 4.5).
-
-## Publicación
-
-Sigue el tema 4.11 con estos cambios:
-
-1. **DNS:** agrega a tu zona el registro de tu proyecto, por ejemplo `citas IN A <ip-de-tu-servidor>`.
-2. **Carpeta:** `/srv/<tu-proyecto>`, con su propio `sftp.json` (`remotePath`), igual que la Librería.
-3. **Puertos:** `compose.prod.yaml` usa `127.0.0.1:8020` para Django y `127.0.0.1:8021` para los archivos subidos, para no chocar con la Librería (8010 y 8011). Si ya los usas, cámbialos con `PUERTO_WEB` y `PUERTO_MEDIA` en el `.env`.
-4. **.env del servidor:** como el de la Librería, con `COMPOSE_FILE=compose.prod.yaml`, `DEBUG=False`, claves nuevas, tu `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`, `ALLAUTH_TRUSTED_PROXY_COUNT=1`, `ADMIN_URL`, `ADMINS` y el correo de OCI. Luego `chmod 600 .env`.
-5. **Arranque:** `docker compose up -d --build`, `migrate` y `createsuperuser`.
-6. **Nginx:** `/etc/nginx/conf.d/<tu-proyecto>.conf`:
-
-   ```nginx
-   server {
-       listen 80;
-       server_name citas.tu-zona;
-
-       client_max_body_size 3M;
-
-       location /media/ {
-           proxy_pass http://127.0.0.1:8021;
-       }
-
-       location / {
-           proxy_pass http://127.0.0.1:8020;
-           proxy_set_header Host $host;
-           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-           proxy_set_header X-Forwarded-Proto $scheme;
-       }
-   }
+   ```
+   chmod +x /srv/eventos/despliegue/respaldar.sh
+   /srv/eventos/despliegue/respaldar.sh        # el primero, a mano
+   crontab -e
    ```
 
-   `sudo nginx -t`, `sudo systemctl reload nginx` y `sudo certbot --nginx -d citas.tu-zona`.
-7. **HTTPS:** activa en el `.env` `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SESSION_COOKIE_SECURE` y `CSRF_COOKIE_SECURE`, aplica con `docker compose up -d` y revisa con `docker compose exec web python manage.py check --deploy` (solo deben quedar W005 y W021).
+   y agrega la línea:
 
-Cada actualización: pruebas, commit y push en tu computadora; sincroniza por SFTP; en el servidor, `docker compose up -d --build` y `migrate`.
+   ```
+   30 3 * * * /srv/eventos/despliegue/respaldar.sh >> $HOME/respaldos/eventos.log 2>&1
+   ```
 
-## Antes de exponer
+   Cada noche a las 3:30 guarda en `~/respaldos/eventos/` la base (`pg_dump`) y los archivos (imágenes y credenciales), y borra los de más de 7 días. Los respaldos tienen datos personales: no van a GitHub. Para restaurar la base en una instalación nueva, antes de `migrate`:
 
-- Comprueba que el último commit tiene la palomita verde de GitHub Actions.
-- Revisa todo en el sitio publicado, con un usuario de cada rol y datos de ejemplo con imágenes.
-- Repasa la rúbrica del proyecto.
+   ```
+   gunzip -c base-AAAA-MM-DD.sql.gz | docker compose exec -T db psql -U postgres postgres
+   ```
+
+**Actualizar:** pruebas, commit y push en tu computadora; SFTP; en el servidor `docker compose up -d --build` y `migrate`. Nunca `docker compose down -v`: borraría la base y los archivos.

@@ -14,7 +14,7 @@ from PIL import Image, ImageOps
 
 from organizaciones.models import Membresia, Organizacion
 
-TAMANO_MAXIMO_IMAGEN = 3 * 1024 * 1024  # el mismo límite que Nginx (3M)
+TAMANO_MAXIMO_IMAGEN = 3 * 1024 * 1024  # Nginx acepta hasta 5M por petición
 TAMANO_MINIATURA = (480, 270)  # 16:9
 
 
